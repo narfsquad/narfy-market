@@ -61,6 +61,15 @@ definitions:
         example: about:blank
         type: string
     type: object
+  market.ApproveSuggestionBody:
+    properties:
+      closesAt:
+        description: ClosesAt overrides the closing time suggested by the requester.
+        type: string
+      note:
+        maxLength: 1000
+        type: string
+    type: object
   market.CancelBody:
     properties:
       note:
@@ -101,6 +110,31 @@ definitions:
         type: integer
       yesProbability:
         type: number
+    type: object
+  market.NewSuggestionBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    required:
+    - kind
+    - title
     type: object
   market.PlaceWagerBody:
     properties:
@@ -208,6 +242,12 @@ definitions:
       userId:
         type: integer
     type: object
+  market.RejectSuggestionBody:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+    type: object
   market.ResolveBody:
     properties:
       note:
@@ -267,86 +307,7 @@ definitions:
       unit:
         type: string
     type: object
-  market.UpdateBody:
-    properties:
-      closesAt:
-        type: string
-      description:
-        maxLength: 5000
-        type: string
-      title:
-        maxLength: 140
-        minLength: 3
-        type: string
-      tolerance:
-        type: number
-      unit:
-        maxLength: 16
-        type: string
-    type: object
-  market.WagerResponse:
-    properties:
-      amount:
-        type: integer
-      avatarUrl:
-        type: string
-      createdAt:
-        type: string
-      displayName:
-        type: string
-      guess:
-        type: number
-      id:
-        type: integer
-      side:
-        enum:
-        - "yes"
-        - "no"
-        type: string
-      userId:
-        type: integer
-    type: object
-  request.ApproveBody:
-    properties:
-      closesAt:
-        description: ClosesAt overrides the closing time suggested by the requester.
-        type: string
-      note:
-        maxLength: 1000
-        type: string
-    type: object
-  request.CreateBody:
-    properties:
-      closesAt:
-        type: string
-      description:
-        maxLength: 5000
-        type: string
-      kind:
-        enum:
-        - binary
-        - numeric
-        type: string
-      title:
-        maxLength: 140
-        minLength: 3
-        type: string
-      tolerance:
-        type: number
-      unit:
-        maxLength: 16
-        type: string
-    required:
-    - kind
-    - title
-    type: object
-  request.RejectBody:
-    properties:
-      note:
-        maxLength: 1000
-        type: string
-    type: object
-  request.Response:
+  market.SuggestionResponse:
     properties:
       closesAt:
         type: string
@@ -384,7 +345,24 @@ definitions:
       unit:
         type: string
     type: object
-  request.UpdateBody:
+  market.UpdateBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    type: object
+  market.UpdateSuggestionBody:
     properties:
       closesAt:
         type: string
@@ -405,6 +383,28 @@ definitions:
       unit:
         maxLength: 16
         type: string
+    type: object
+  market.WagerResponse:
+    properties:
+      amount:
+        type: integer
+      avatarUrl:
+        type: string
+      createdAt:
+        type: string
+      displayName:
+        type: string
+      guess:
+        type: number
+      id:
+        type: integer
+      side:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      userId:
+        type: integer
     type: object
   user.GrantBody:
     properties:
@@ -506,7 +506,7 @@ paths:
             - properties:
                 items:
                   items:
-                    $ref: '#/definitions/request.Response'
+                    $ref: '#/definitions/market.SuggestionResponse'
                   type: array
               type: object
         "403":
@@ -531,14 +531,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/request.UpdateBody'
+          $ref: '#/definitions/market.UpdateSuggestionBody'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/request.Response'
+            $ref: '#/definitions/market.SuggestionResponse'
         "404":
           description: Not Found
           schema:
@@ -565,7 +565,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/request.ApproveBody'
+          $ref: '#/definitions/market.ApproveSuggestionBody'
       produces:
       - application/json
       responses:
@@ -603,14 +603,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/request.RejectBody'
+          $ref: '#/definitions/market.RejectSuggestionBody'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/request.Response'
+            $ref: '#/definitions/market.SuggestionResponse'
         "404":
           description: Not Found
           schema:
@@ -896,21 +896,21 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/request.CreateBody'
+          $ref: '#/definitions/market.NewSuggestionBody'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/request.Response'
+            $ref: '#/definitions/market.SuggestionResponse'
         "400":
           description: Bad Request
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Suggest a market
       tags:
-      - market-requests
+      - suggestions
   /markets:
     get:
       parameters:
@@ -1142,7 +1142,7 @@ paths:
             - properties:
                 items:
                   items:
-                    $ref: '#/definitions/request.Response'
+                    $ref: '#/definitions/market.SuggestionResponse'
                   type: array
               type: object
       summary: My suggestions
@@ -1171,8 +1171,8 @@ swagger: "2.0"
 tags:
 - description: Browse markets and place bets
   name: markets
-- description: Suggest new markets
-  name: market-requests
+- description: Suggest new markets, admins review them
+  name: suggestions
 - description: The logged in user
   name: me
 - description: Review suggestions, resolve and cancel markets

@@ -8,8 +8,8 @@ import (
 
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/metrics"
-	"github.com/SoWieMarkus/narfy-market/internal/store/storetest"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store/storetest"
 )
 
 func TestSignupBonusIsPaidOnce(t *testing.T) {

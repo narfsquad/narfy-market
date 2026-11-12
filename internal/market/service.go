@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/metrics"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
 const recentWagerLimit = 50

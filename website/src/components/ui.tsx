@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } f
 
 import type { MarketStatus } from '@/api/types'
 import narfLogo from '@/assets/narf-logo-small.png'
+import { FACE_STOPS } from '@/lib/coin-colors'
 import { formatCopium } from '@/lib/format'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'yes' | 'no' | 'danger'
@@ -51,7 +52,7 @@ export function Button({
   )
 }
 
-/** Flat Copium coin with the Narfsquad logo, matching the 3D coin face. */
+/** Flat gold Copium coin with the Narfsquad logo, matching the 3D coin face. */
 export function CopiumIcon({ className }: { className?: string }) {
   // Unique gradient id, several coins are usually on screen at once.
   const gradient = useId()
@@ -59,10 +60,9 @@ export function CopiumIcon({ className }: { className?: string }) {
     <svg viewBox="0 0 64 64" className={clsx('inline-block shrink-0', className)} aria-hidden>
       <defs>
         <radialGradient id={gradient} cx="0.4" cy="0.35" r="0.65">
-          <stop offset="0" stopColor="#f6ffdc" />
-          <stop offset="0.5" stopColor="#dcff8a" />
-          <stop offset="0.85" stopColor="var(--color-copium)" />
-          <stop offset="1" stopColor="#7fbf00" />
+          {FACE_STOPS.map((stop) => (
+            <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
+          ))}
         </radialGradient>
       </defs>
       <circle cx="32" cy="32" r="30" fill={`url(#${gradient})`} />

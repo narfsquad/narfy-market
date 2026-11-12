@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 
 import logoUrl from '@/assets/narf-logo.png'
+import { FACE_STOPS, GLOW, RIM } from '@/lib/coin-colors'
 
-const LIME = '#c6ff3d'
 const SIZE = 1024
 
 // Decoded once and shared by every coin (hero, orbiting coins, coin rain).
@@ -16,7 +16,7 @@ function loadLogo() {
   return logo
 }
 
-/** Paints the coin face: a lime gradient, an engraved ring and the Narfsquad logo. */
+/** Paints the coin face: a gold gradient, an engraved ring and the Narfsquad logo. */
 function paintFace(ctx: CanvasRenderingContext2D, image: HTMLImageElement | null) {
   const gradient = ctx.createRadialGradient(
     SIZE * 0.4,
@@ -26,10 +26,7 @@ function paintFace(ctx: CanvasRenderingContext2D, image: HTMLImageElement | null
     SIZE / 2,
     SIZE / 2,
   )
-  gradient.addColorStop(0, '#f6ffdc')
-  gradient.addColorStop(0.5, '#dcff8a')
-  gradient.addColorStop(0.85, LIME)
-  gradient.addColorStop(1, '#7fbf00')
+  for (const stop of FACE_STOPS) gradient.addColorStop(stop.offset, stop.color)
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, SIZE, SIZE)
 
@@ -76,10 +73,10 @@ function createFaceTexture() {
 function faceMaterial() {
   return new THREE.MeshStandardMaterial({
     map: createFaceTexture(),
-    metalness: 0.15,
+    metalness: 0.25,
     roughness: 0.35,
-    emissive: LIME,
-    emissiveIntensity: 0.05,
+    emissive: GLOW,
+    emissiveIntensity: 0.06,
   })
 }
 
@@ -92,11 +89,11 @@ export function createCoinAssets() {
   geometry.rotateX(Math.PI / 2)
 
   const rim = new THREE.MeshStandardMaterial({
-    color: '#9be000',
-    metalness: 0.5,
+    color: RIM,
+    metalness: 0.6,
     roughness: 0.25,
-    emissive: LIME,
-    emissiveIntensity: 0.15,
+    emissive: GLOW,
+    emissiveIntensity: 0.18,
   })
   const face = faceMaterial()
   return { geometry, materials: [rim, face, face] }

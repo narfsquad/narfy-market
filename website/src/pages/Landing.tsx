@@ -86,7 +86,7 @@ export function Landing() {
         </div>
 
         <div className="relative h-[22rem] sm:h-[28rem] lg:h-[36rem]">
-          <div className="absolute inset-10 rounded-full bg-copium/10 blur-3xl" />
+          <div className="absolute inset-10 rounded-full bg-amber-400/10 blur-3xl" />
           <Suspense fallback={<CopiumIcon className="m-auto size-40 animate-float" />}>
             <CoinHero />
           </Suspense>

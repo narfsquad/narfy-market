@@ -24,7 +24,10 @@ jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    # Job-level permissions replace the workflow-level ones, so contents: read
+    # must be repeated here or checkout cannot see the (private) repository.
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
@@ -102,6 +105,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - run: go build ./...
       # Integration tests create their own SQLite files, no services needed.
       - run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
       - run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"
@@ -194,7 +198,9 @@ jobs:
   # Single required status check for branch protection.
   ci-ok:
     name: CI OK
-    needs: [backend-lint, backend-generated, backend-test, website-check, images]
+    # `changes` is listed so a failed change detection (which skips every
+    # check) fails this gate instead of passing it.
+    needs: [changes, backend-lint, backend-generated, backend-test, website-check, images]
     if: always()
     runs-on: ubuntu-latest
     steps:

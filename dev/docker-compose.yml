@@ -13,66 +13,66 @@
 name: narfy-market
 
 services:
-    backend:
-        build:
-            context: ..
-            dockerfile: deploy/backend.Dockerfile
-            args:
-                VERSION: dev
-        environment:
-            PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-            DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
-            DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
-            DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
-            ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
-            DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
-            LOG_FORMAT: text
-            LOG_LEVEL: debug
-        volumes:
-            - app-data:/data
-        ports:
-            - '8080:8080'
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      args:
+        VERSION: dev
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+      DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
+      LOG_FORMAT: text
+      LOG_LEVEL: debug
+    volumes:
+      - app-data:/data
+    ports:
+      - "8080:8080"
 
-    website:
-        build:
-            context: ../website
-            dockerfile: ../deploy/website.Dockerfile
-        environment:
-            BACKEND_URL: http://backend:8080
-        ports:
-            - '3000:8080'
-        depends_on:
-            - backend
+  website:
+    build:
+      context: ../website
+      dockerfile: ../deploy/website.Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "3000:8080"
+    depends_on:
+      - backend
 
-    prometheus:
-        image: prom/prometheus:v3.7.3
-        command:
-            - --config.file=/etc/prometheus/prometheus.yml
-            - --storage.tsdb.retention.time=15d
-        volumes:
-            - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-            - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
-            - prometheus-data:/prometheus
-        ports:
-            - '9090:9090'
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
 
-    grafana:
-        image: grafana/grafana:12.2.1
-        environment:
-            GF_SECURITY_ADMIN_USER: admin
-            GF_SECURITY_ADMIN_PASSWORD: admin
-            GF_AUTH_ANONYMOUS_ENABLED: 'true'
-            GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-        volumes:
-            - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-            - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
-            - grafana-data:/var/lib/grafana
-        ports:
-            - '3001:3000'
-        depends_on:
-            - prometheus
+  grafana:
+    image: grafana/grafana:12.2.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
 
 volumes:
-    app-data:
-    prometheus-data:
-    grafana-data:
+  app-data:
+  prometheus-data:
+  grafana-data:

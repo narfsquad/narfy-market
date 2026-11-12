@@ -1,54 +1,54 @@
-version: '2'
+version: "2"
 sql:
-    - engine: sqlite
-      schema: internal/platform/store/migrations
-      queries: internal/platform/store/queries
-      gen:
-          go:
-              package: store
-              out: internal/platform/store
-              output_files_suffix: .gen
-              output_db_file_name: db.gen.go
-              output_models_file_name: models.gen.go
-              output_querier_file_name: querier.gen.go
-              emit_interface: true
-              emit_empty_slices: true
-              emit_pointers_for_null_types: true
-              overrides:
-                  - column: wagers.idempotency_key
-                    go_type: github.com/google/uuid.UUID
-                  - column: markets.kind
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: MarketKind
-                  - column: market_requests.kind
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: MarketKind
-                  - column: markets.status
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: MarketStatus
-                  - column: market_requests.status
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: RequestStatus
-                  - column: markets.resolved_outcome
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: BetSide
-                        pointer: true
-                  - column: wagers.side
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: BetSide
-                        pointer: true
-                  - column: positions.side
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: BetSide
-                        pointer: true
-                  - column: ledger_entries.reason
-                    go_type:
-                        import: github.com/SoWieMarkus/narfy-market/internal/domain
-                        type: LedgerReason
+  - engine: sqlite
+    schema: internal/platform/store/migrations
+    queries: internal/platform/store/queries
+    gen:
+      go:
+        package: store
+        out: internal/platform/store
+        output_files_suffix: .gen
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        output_querier_file_name: querier.gen.go
+        emit_interface: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        overrides:
+          - column: wagers.idempotency_key
+            go_type: github.com/google/uuid.UUID
+          - column: markets.kind
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: MarketKind
+          - column: market_requests.kind
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: MarketKind
+          - column: markets.status
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: MarketStatus
+          - column: market_requests.status
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: RequestStatus
+          - column: markets.resolved_outcome
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: BetSide
+              pointer: true
+          - column: wagers.side
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: BetSide
+              pointer: true
+          - column: positions.side
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: BetSide
+              pointer: true
+          - column: ledger_entries.reason
+            go_type:
+              import: github.com/SoWieMarkus/narfy-market/internal/domain
+              type: LedgerReason

@@ -19,194 +19,185 @@ const quickAmounts = [10, 50, 100, 250]
  * intended bet: double clicks or retries reuse it, so the server books once.
  */
 export function BetPanel({ market, myPositions }: { market: Market; myPositions: Position[] }) {
-    const { data: me } = useMe()
-    const place = usePlaceWager()
-    const celebrate = useCelebrate()
+  const { data: me } = useMe()
+  const place = usePlaceWager()
+  const celebrate = useCelebrate()
 
-    const lockedGuess = myPositions.find((p) => p.guess !== null)?.guess ?? null
-    const [side, setSide] = useState<Side>('yes')
-    const [guess, setGuess] = useState(lockedGuess?.toString() ?? '')
-    const [amount, setAmount] = useState('')
-    const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
+  const lockedGuess = myPositions.find((p) => p.guess !== null)?.guess ?? null
+  const [side, setSide] = useState<Side>('yes')
+  const [guess, setGuess] = useState(lockedGuess?.toString() ?? '')
+  const [amount, setAmount] = useState('')
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
-    const balance = me?.balance ?? 0
-    const value = Number(amount) || 0
-    const canBet = market.status === 'open'
-    const tooMuch = value > balance
+  const balance = me?.balance ?? 0
+  const value = Number(amount) || 0
+  const canBet = market.status === 'open'
+  const tooMuch = value > balance
 
-    // Any change of intent is a new bet and gets a new key.
-    const change =
-        <T,>(setter: (v: T) => void) =>
-        (v: T) => {
-            setter(v)
-            setIdempotencyKey(crypto.randomUUID())
-        }
-
-    const submit = (e: SubmitEvent) => {
-        e.preventDefault()
-        place.mutate(
-            {
-                marketId: market.id,
-                amount: value,
-                idempotencyKey,
-                ...(market.kind === 'binary' ? { side } : { guess: Number(guess) }),
-            },
-            {
-                onSuccess: (result) => {
-                    const allIn = result.balance === 0
-                    celebrate(value, allIn)
-                    toast.success(
-                        allIn
-                            ? `ALL IN! ${formatNumber(value)} Copium on the line 🔥`
-                            : `${formatNumber(value)} Copium placed. Good luck!`,
-                    )
-                    setAmount('')
-                    setIdempotencyKey(crypto.randomUUID())
-                },
-                onError: (err) =>
-                    toast.error(err instanceof ApiError ? err.description : 'Bet failed'),
-            },
-        )
+  // Any change of intent is a new bet and gets a new key.
+  const change =
+    <T,>(setter: (v: T) => void) =>
+    (v: T) => {
+      setter(v)
+      setIdempotencyKey(crypto.randomUUID())
     }
 
-    if (!canBet) {
-        return (
-            <div className="flex flex-col items-center gap-2 card p-6 text-center">
-                <Lock className="size-6 text-zinc-500" />
-                <p className="font-display font-semibold">Betting is closed</p>
-                <p className="text-sm text-zinc-400">
-                    {market.status === 'closed'
-                        ? 'Waiting for the admins to resolve this one.'
-                        : 'This market is settled.'}
-                </p>
-            </div>
-        )
-    }
-
-    return (
-        <form onSubmit={submit} className="flex flex-col gap-4 card p-5">
-            <h2 className="font-display text-lg font-semibold">Place your bet</h2>
-
-            {market.kind === 'binary' ? (
-                <div className="grid grid-cols-2 gap-2">
-                    {(['yes', 'no'] as const).map((s) => {
-                        const m = multiplier(market.pool, s)
-                        const p =
-                            s === 'yes'
-                                ? market.pool.yesProbability
-                                : 1 - market.pool.yesProbability
-                        return (
-                            <button
-                                key={s}
-                                type="button"
-                                onClick={() => change(setSide)(s)}
-                                className={clsx(
-                                    'flex flex-col items-center rounded-xl border-2 py-3 focus-ring transition',
-                                    s === 'yes' ? 'text-yes' : 'text-no',
-                                    side === s
-                                        ? s === 'yes'
-                                            ? 'border-yes bg-yes/15'
-                                            : 'border-no bg-no/15'
-                                        : 'border-white/8 bg-white/3 hover:border-white/20',
-                                )}
-                            >
-                                <span className="text-lg font-bold uppercase">{s}</span>
-                                <span className="text-xs text-zinc-400 tabular-nums">
-                                    {formatPercent(p)} · {m ? `${m.toFixed(2)}×` : 'first!'}
-                                </span>
-                            </button>
-                        )
-                    })}
-                </div>
-            ) : (
-                <Field
-                    label={`Your guess${market.unit ? ` (${market.unit})` : ''}`}
-                    hint={
-                        lockedGuess === null
-                            ? 'Your guess is locked in with your first bet.'
-                            : 'Locked in. You can only add more Copium to it.'
-                    }
-                >
-                    <input
-                        className={inputClass}
-                        type="number"
-                        step="any"
-                        required
-                        value={guess}
-                        disabled={lockedGuess !== null}
-                        onChange={(e) => change(setGuess)(e.target.value)}
-                    />
-                </Field>
-            )}
-
-            <Field label="Amount">
-                <div className="relative">
-                    <input
-                        className={clsx(
-                            inputClass,
-                            'pr-16 text-base font-semibold tabular-nums',
-                            tooMuch && 'border-no/60',
-                        )}
-                        type="number"
-                        min={1}
-                        max={balance}
-                        step={1}
-                        required
-                        placeholder="0"
-                        value={amount}
-                        onChange={(e) => change(setAmount)(e.target.value)}
-                    />
-                    <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
-                        Copium
-                    </span>
-                </div>
-            </Field>
-            <div className="flex flex-wrap gap-1.5">
-                {quickAmounts.map((q) => (
-                    <button
-                        key={q}
-                        type="button"
-                        onClick={() => change(setAmount)(String(value + q))}
-                        className="rounded-lg bg-white/6 px-2.5 py-1 text-xs font-semibold text-zinc-300 focus-ring hover:bg-white/12"
-                    >
-                        +{q}
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    onClick={() => change(setAmount)(String(balance))}
-                    className="rounded-lg bg-copium/12 px-2.5 py-1 text-xs font-semibold text-copium focus-ring hover:bg-copium/20"
-                >
-                    All in
-                </button>
-            </div>
-
-            {market.kind === 'binary' && value > 0 && (
-                <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">
-                    <span className="text-zinc-400">Payout if {side.toUpperCase()} wins</span>
-                    <Copium
-                        className="text-copium"
-                        amount={projectedPayout(
-                            market.pool,
-                            side,
-                            myPositions.find((p) => p.side === side)?.stake ?? 0,
-                            value,
-                        )}
-                    />
-                </div>
-            )}
-
-            <Button
-                type="submit"
-                size="lg"
-                loading={place.isPending}
-                disabled={value <= 0 || tooMuch}
-            >
-                {tooMuch ? 'Not enough Copium' : 'Place bet'}
-            </Button>
-            <p className="text-center text-xs text-zinc-500">
-                Bets are final. You can add more, but never withdraw.
-            </p>
-        </form>
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault()
+    place.mutate(
+      {
+        marketId: market.id,
+        amount: value,
+        idempotencyKey,
+        ...(market.kind === 'binary' ? { side } : { guess: Number(guess) }),
+      },
+      {
+        onSuccess: (result) => {
+          const allIn = result.balance === 0
+          celebrate(value, allIn)
+          toast.success(
+            allIn
+              ? `ALL IN! ${formatNumber(value)} Copium on the line 🔥`
+              : `${formatNumber(value)} Copium placed. Good luck!`,
+          )
+          setAmount('')
+          setIdempotencyKey(crypto.randomUUID())
+        },
+        onError: (err) => toast.error(err instanceof ApiError ? err.description : 'Bet failed'),
+      },
     )
+  }
+
+  if (!canBet) {
+    return (
+      <div className="flex flex-col items-center gap-2 card p-6 text-center">
+        <Lock className="size-6 text-zinc-500" />
+        <p className="font-display font-semibold">Betting is closed</p>
+        <p className="text-sm text-zinc-400">
+          {market.status === 'closed'
+            ? 'Waiting for the admins to resolve this one.'
+            : 'This market is settled.'}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4 card p-5">
+      <h2 className="font-display text-lg font-semibold">Place your bet</h2>
+
+      {market.kind === 'binary' ? (
+        <div className="grid grid-cols-2 gap-2">
+          {(['yes', 'no'] as const).map((s) => {
+            const m = multiplier(market.pool, s)
+            const p = s === 'yes' ? market.pool.yesProbability : 1 - market.pool.yesProbability
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => change(setSide)(s)}
+                className={clsx(
+                  'flex flex-col items-center rounded-xl border-2 py-3 focus-ring transition',
+                  s === 'yes' ? 'text-yes' : 'text-no',
+                  side === s
+                    ? s === 'yes'
+                      ? 'border-yes bg-yes/15'
+                      : 'border-no bg-no/15'
+                    : 'border-white/8 bg-white/3 hover:border-white/20',
+                )}
+              >
+                <span className="text-lg font-bold uppercase">{s}</span>
+                <span className="text-xs text-zinc-400 tabular-nums">
+                  {formatPercent(p)} · {m ? `${m.toFixed(2)}×` : 'first!'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <Field
+          label={`Your guess${market.unit ? ` (${market.unit})` : ''}`}
+          hint={
+            lockedGuess === null
+              ? 'Your guess is locked in with your first bet.'
+              : 'Locked in. You can only add more Copium to it.'
+          }
+        >
+          <input
+            className={inputClass}
+            type="number"
+            step="any"
+            required
+            value={guess}
+            disabled={lockedGuess !== null}
+            onChange={(e) => change(setGuess)(e.target.value)}
+          />
+        </Field>
+      )}
+
+      <Field label="Amount">
+        <div className="relative">
+          <input
+            className={clsx(
+              inputClass,
+              'pr-16 text-base font-semibold tabular-nums',
+              tooMuch && 'border-no/60',
+            )}
+            type="number"
+            min={1}
+            max={balance}
+            step={1}
+            required
+            placeholder="0"
+            value={amount}
+            onChange={(e) => change(setAmount)(e.target.value)}
+          />
+          <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
+            Copium
+          </span>
+        </div>
+      </Field>
+      <div className="flex flex-wrap gap-1.5">
+        {quickAmounts.map((q) => (
+          <button
+            key={q}
+            type="button"
+            onClick={() => change(setAmount)(String(value + q))}
+            className="rounded-lg bg-white/6 px-2.5 py-1 text-xs font-semibold text-zinc-300 focus-ring hover:bg-white/12"
+          >
+            +{q}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => change(setAmount)(String(balance))}
+          className="rounded-lg bg-copium/12 px-2.5 py-1 text-xs font-semibold text-copium focus-ring hover:bg-copium/20"
+        >
+          All in
+        </button>
+      </div>
+
+      {market.kind === 'binary' && value > 0 && (
+        <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">
+          <span className="text-zinc-400">Payout if {side.toUpperCase()} wins</span>
+          <Copium
+            className="text-copium"
+            amount={projectedPayout(
+              market.pool,
+              side,
+              myPositions.find((p) => p.side === side)?.stake ?? 0,
+              value,
+            )}
+          />
+        </div>
+      )}
+
+      <Button type="submit" size="lg" loading={place.isPending} disabled={value <= 0 || tooMuch}>
+        {tooMuch ? 'Not enough Copium' : 'Place bet'}
+      </Button>
+      <p className="text-center text-xs text-zinc-500">
+        Bets are final. You can add more, but never withdraw.
+      </p>
+    </form>
+  )
 }

@@ -36,8 +36,8 @@ jobs:
           # PRs opened with the default GITHUB_TOKEN do not.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           target-branch: main
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
 
   images:
     name: Publish ${{ matrix.component }} ${{ needs.release-please.outputs.version }}

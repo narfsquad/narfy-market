@@ -52,8 +52,10 @@ jobs:
         include:
           - component: backend
             context: .
+            file: deploy/backend.Dockerfile
           - component: website
             context: website
+            file: deploy/website.Dockerfile
     steps:
       - uses: actions/checkout@v5
         with:
@@ -75,6 +77,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -82,42 +85,3 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.component }}
           provenance: mode=max
           sbom: true
-
-  deploy:
-    name: Deploy ${{ needs.release-please.outputs.version }}
-    needs: [release-please, images]
-    # Configure the "production" environment (secrets DEPLOY_SSH_KEY and
-    # variables DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH) to enable deployments.
-    if: vars.DEPLOY_HOST != ''
-    runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: ${{ vars.PUBLIC_URL }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.release-please.outputs.tag }}
-      - name: Copy compose file
-        uses: appleboy/scp-action@v1
-        with:
-          host: ${{ vars.DEPLOY_HOST }}
-          username: ${{ vars.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: deploy/docker-compose.prod.yml,monitoring
-          target: ${{ vars.DEPLOY_PATH }}
-      - name: Roll out
-        uses: appleboy/ssh-action@v1
-        env:
-          NARFY_VERSION: ${{ needs.release-please.outputs.version }}
-        with:
-          host: ${{ vars.DEPLOY_HOST }}
-          username: ${{ vars.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: NARFY_VERSION
-          script: |
-            set -euo pipefail
-            cd "${{ vars.DEPLOY_PATH }}"
-            export NARFY_VERSION
-            docker compose -f deploy/docker-compose.prod.yml pull
-            docker compose -f deploy/docker-compose.prod.yml up -d --remove-orphans
-            docker image prune -f

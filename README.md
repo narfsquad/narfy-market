@@ -28,7 +28,8 @@ narfy-market/
 ├── pkg/payout/           reusable, dependency free pari-mutuel math
 ├── website/              React 19 + Vite + Tailwind + TanStack Query + three.js
 ├── monitoring/           Prometheus config, alert rules, Grafana dashboard
-├── deploy/               production compose file
+├── deploy/               Dockerfiles for the backend and website images
+├── dev/                  local Docker Compose stack
 └── .github/              CI, release and PR title workflows
 ```
 
@@ -60,7 +61,7 @@ cmd/narfy ──► app ──► market, user, auth
 Needs Docker.
 
 ```bash
-docker compose up --build
+make up     # docker compose -f dev/docker-compose.yml up --build -d
 ```
 
 | What        | URL                                         |
@@ -164,7 +165,7 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 - **Release** (`release.yml`): runs only after CI succeeded on `main`.
   [release-please](https://github.com/googleapis/release-please) keeps a release PR
   with the changelog up to date. Merging it tags `vX.Y.Z`, publishes semver images
-  (with SBOM + provenance) and deploys via SSH if the `production` environment is configured.
+  (with SBOM + provenance).
 - **PR titles** must follow [Conventional Commits](https://www.conventionalcommits.org)
   (`feat(website): …`), since squash merges feed the changelog.
 - **Renovate** groups and automerges safe updates, including the tool versions in CI.
@@ -174,6 +175,3 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 1. Branch protection on `main`: require PRs, squash merge only, required check `CI OK`.
 2. Install the [Renovate app](https://github.com/apps/renovate).
 3. Optional: `RELEASE_PLEASE_TOKEN` secret (PAT / app token) so release PRs trigger CI.
-4. Optional deploy: environment `production` with secret `DEPLOY_SSH_KEY` and
-   variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, `PUBLIC_URL`. On the host,
-   put the secrets from `deploy/docker-compose.prod.yml` into `deploy/.env`.

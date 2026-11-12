@@ -11,10 +11,12 @@ import {
 } from '@/api/hooks'
 import type { Market, Position, Wager } from '@/api/types'
 import { BetPanel } from '@/components/BetPanel'
-import { GuessChart, ProbabilityChart } from '@/components/charts'
+import { GuessChart, OptionChart, ProbabilityChart } from '@/components/charts'
+import { OptionBars } from '@/components/OptionBars'
 import { ProbabilityBar } from '@/components/ProbabilityBar'
 import { Avatar, Copium, EmptyState, Spinner, StatusBadge } from '@/components/ui'
 import { formatDate, formatNumber, formatRelative, formatValue } from '@/lib/format'
+import { marketResult, optionColor } from '@/lib/options'
 
 export function MarketDetail() {
   const id = Number(useParams().id)
@@ -62,7 +64,7 @@ export function MarketDetail() {
 
         <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:h-fit">
           <BetPanel market={market} myPositions={mine} />
-          <ActivityCard id={id} />
+          <ActivityCard market={market} />
         </div>
       </div>
     </div>
@@ -113,10 +115,7 @@ function ResolutionBanner({ market }: { market: Market }) {
       </div>
     )
   }
-  const result =
-    market.kind === 'binary'
-      ? (market.resolvedOutcome ?? '').toUpperCase()
-      : formatValue(market.resolvedValue ?? 0, market.unit)
+  const result = marketResult(market)
   return (
     <div className="flex items-center gap-4 card border-violet/40 bg-violet/10 p-5">
       <Trophy className="size-8 shrink-0 text-copium" />
@@ -135,19 +134,23 @@ function ResolutionBanner({ market }: { market: Market }) {
 
 function ChartCard({ market, positions }: { market: Market; positions: Position[] }) {
   const { data: history = [], dataUpdatedAt } = useMarketHistory(market.id)
+  const until = Math.min(dataUpdatedAt, new Date(market.resolvedAt ?? market.closesAt).getTime())
   return (
     <section className="flex flex-col gap-4 card p-5">
-      {market.kind === 'binary' ? (
+      {market.kind === 'choice' ? (
+        <>
+          <OptionBars options={market.options} winnerId={market.resolvedOptionId} showPools />
+          {history.length > 0 ? (
+            <OptionChart options={market.options} points={history} until={until} />
+          ) : (
+            <p className="py-10 text-center text-sm text-zinc-500">No bets yet. Be the first!</p>
+          )}
+        </>
+      ) : market.kind === 'binary' ? (
         <>
           <ProbabilityBar probability={market.pool.yesProbability} size="lg" />
           {history.length > 0 ? (
-            <ProbabilityChart
-              points={history}
-              until={Math.min(
-                dataUpdatedAt,
-                new Date(market.resolvedAt ?? market.closesAt).getTime(),
-              )}
-            />
+            <ProbabilityChart points={history} until={until} />
           ) : (
             <p className="py-10 text-center text-sm text-zinc-500">No bets yet. Be the first!</p>
           )}
@@ -186,12 +189,12 @@ function PositionsCard({
       <ul className="flex flex-col divide-y divide-white/5">
         {positions.map((p) => (
           <li
-            key={`${p.userId}-${p.side ?? 'guess'}`}
+            key={`${p.userId}-${p.side ?? p.optionId ?? 'guess'}`}
             className={clsx('flex items-center gap-3 py-2.5', p.userId === myId && 'font-semibold')}
           >
             <Avatar name={p.displayName} url={p.avatarUrl} size="sm" />
             <span className="flex-1 truncate text-sm">{p.displayName}</span>
-            <PositionChoice position={p} unit={market.unit} />
+            <PositionChoice position={p} market={market} />
             <Copium amount={p.stake} className="w-20 justify-end text-sm" />
             {p.payout !== null && (
               <Copium
@@ -212,11 +215,24 @@ function PositionsCard({
 
 function PositionChoice({
   position,
-  unit,
+  market,
 }: {
-  position: Pick<Position, 'side' | 'guess'>
-  unit: string | null
+  position: Pick<Position, 'side' | 'guess' | 'optionId' | 'optionLabel'>
+  market: Market
 }) {
+  if (position.optionId !== null) {
+    const index = market.options.findIndex((o) => o.id === position.optionId)
+    const color = optionColor(Math.max(index, 0))
+    return (
+      <span
+        className="max-w-32 truncate rounded-md px-2 py-0.5 text-xs font-semibold"
+        style={{ backgroundColor: `${color}26`, color }}
+        title={position.optionLabel ?? undefined}
+      >
+        {position.optionLabel}
+      </span>
+    )
+  }
   if (position.side) {
     return (
       <span
@@ -231,13 +247,13 @@ function PositionChoice({
   }
   return (
     <span className="rounded-md bg-violet/15 px-2 py-0.5 text-xs font-semibold text-violet-300 tabular-nums">
-      {formatValue(position.guess ?? 0, unit)}
+      {formatValue(position.guess ?? 0, market.unit)}
     </span>
   )
 }
 
-function ActivityCard({ id }: { id: number }) {
-  const { data: wagers = [] } = useMarketWagers(id)
+function ActivityCard({ market }: { market: Market }) {
+  const { data: wagers = [] } = useMarketWagers(market.id)
   if (wagers.length === 0) return null
   return (
     <section className="card p-5">
@@ -247,7 +263,7 @@ function ActivityCard({ id }: { id: number }) {
           <li key={w.id} className="flex items-center gap-2 text-sm">
             <Avatar name={w.displayName} url={w.avatarUrl} size="sm" />
             <span className="truncate">{w.displayName}</span>
-            <PositionChoice position={w} unit={null} />
+            <PositionChoice position={w} market={market} />
             <span className="ml-auto text-xs whitespace-nowrap text-zinc-500">
               {formatNumber(w.amount)} · {formatRelative(w.createdAt)}
             </span>

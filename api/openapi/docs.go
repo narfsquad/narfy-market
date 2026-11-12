@@ -1232,8 +1232,17 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
+                },
+                "options": {
+                    "description": "Options are the answers of a choice market (2 to 10).",
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "type": "string",
@@ -1252,6 +1261,14 @@ const docTemplate = `{
         "market.HistoryPointResponse": {
             "type": "object",
             "properties": {
+                "options": {
+                    "description": "Options maps option id to its implied probability (choice markets only).\nOptions nobody bet on yet are missing.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "number",
+                        "format": "float64"
+                    }
+                },
                 "t": {
                     "type": "string"
                 },
@@ -1281,8 +1298,17 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
+                },
+                "options": {
+                    "description": "Options are the answers of a choice market (2 to 10).",
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "type": "string",
@@ -1295,6 +1321,24 @@ const docTemplate = `{
                 "unit": {
                     "type": "string",
                     "maxLength": 16
+                }
+            }
+        },
+        "market.OptionResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "pool": {
+                    "type": "integer"
+                },
+                "probability": {
+                    "description": "Probability is the implied chance of this answer (option pool / total pool).",
+                    "type": "number"
                 }
             }
         },
@@ -1312,6 +1356,10 @@ const docTemplate = `{
                 "guess": {
                     "description": "Guess is required for numeric markets. Top-ups must repeat the same guess.",
                     "type": "number"
+                },
+                "optionId": {
+                    "description": "OptionID is required for choice markets.",
+                    "type": "integer"
                 },
                 "side": {
                     "description": "Side is required for binary markets.",
@@ -1384,13 +1432,23 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
                 },
                 "marketTitle": {
                     "type": "string"
                 },
+                "optionId": {
+                    "type": "integer"
+                },
+                "optionLabel": {
+                    "type": "string"
+                },
                 "payout": {
+                    "type": "integer"
+                },
+                "resolvedOptionId": {
                     "type": "integer"
                 },
                 "resolvedOutcome": {
@@ -1430,6 +1488,12 @@ const docTemplate = `{
                 "guess": {
                     "type": "number"
                 },
+                "optionId": {
+                    "type": "integer"
+                },
+                "optionLabel": {
+                    "type": "string"
+                },
                 "payout": {
                     "type": "integer"
                 },
@@ -1464,6 +1528,10 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 1000
                 },
+                "optionId": {
+                    "description": "OptionID is the winning answer of a choice market.",
+                    "type": "integer"
+                },
                 "outcome": {
                     "description": "Outcome resolves binary markets.",
                     "type": "string",
@@ -1497,8 +1565,16 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
+                },
+                "options": {
+                    "description": "Options lists the answers of choice markets in display order, empty otherwise.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/market.OptionResponse"
+                    }
                 },
                 "pool": {
                     "$ref": "#/definitions/market.PoolResponse"
@@ -1508,6 +1584,10 @@ const docTemplate = `{
                 },
                 "resolvedAt": {
                     "type": "string"
+                },
+                "resolvedOptionId": {
+                    "description": "ResolvedOptionID is the winning answer of a resolved choice market.",
+                    "type": "integer"
                 },
                 "resolvedOutcome": {
                     "type": "string",
@@ -1559,11 +1639,18 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
                 },
                 "marketId": {
                     "type": "integer"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "requestedBy": {
                     "type": "integer"
@@ -1634,8 +1721,17 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "binary",
-                        "numeric"
+                        "numeric",
+                        "choice"
                     ]
+                },
+                "options": {
+                    "description": "Options replaces all answers of a choice suggestion.",
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "type": "string",
@@ -1671,6 +1767,12 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "optionId": {
+                    "type": "integer"
+                },
+                "optionLabel": {
+                    "type": "string"
                 },
                 "side": {
                     "type": "string",

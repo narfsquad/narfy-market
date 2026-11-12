@@ -23,21 +23,29 @@ type LedgerEntry struct {
 }
 
 type Market struct {
-	ID              int64
-	Kind            domain.MarketKind
-	Status          domain.MarketStatus
-	Title           string
-	Description     string
-	Unit            *string
-	Tolerance       *float64
-	ClosesAt        time.Time
-	ResolvedOutcome *domain.BetSide
-	ResolvedValue   *float64
-	ResolutionNote  *string
-	ResolvedAt      *time.Time
-	CreatedBy       *int64
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID               int64
+	Kind             domain.MarketKind
+	Status           domain.MarketStatus
+	Title            string
+	Description      string
+	Unit             *string
+	Tolerance        *float64
+	ClosesAt         time.Time
+	ResolvedOutcome  *domain.BetSide
+	ResolvedValue    *float64
+	ResolvedOptionID *int64
+	ResolutionNote   *string
+	ResolvedAt       *time.Time
+	CreatedBy        *int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type MarketOption struct {
+	ID       int64
+	MarketID int64
+	Position int64
+	Label    string
 }
 
 type MarketRequest struct {
@@ -46,6 +54,7 @@ type MarketRequest struct {
 	Kind        domain.MarketKind
 	Title       string
 	Description string
+	Options     *string
 	Unit        *string
 	Tolerance   *float64
 	ClosesAt    *time.Time
@@ -62,6 +71,7 @@ type Position struct {
 	MarketID  int64
 	UserID    int64
 	Side      *domain.BetSide
+	OptionID  *int64
 	Outcome   string
 	Guess     *float64
 	Stake     int64
@@ -95,6 +105,7 @@ type Wager struct {
 	UserID         int64
 	Side           *domain.BetSide
 	Guess          *float64
+	OptionID       *int64
 	Amount         int64
 	IdempotencyKey uuid.UUID
 	CreatedAt      time.Time

@@ -8,7 +8,8 @@ import { useMe, usePlaceWager } from '@/api/hooks'
 import type { Market, Position, Side } from '@/api/types'
 import { useCelebrate } from '@/lib/celebrate'
 import { formatNumber, formatPercent } from '@/lib/format'
-import { multiplier, projectedPayout } from '@/lib/odds'
+import { multiplier, outcomeMultiplier, parimutuelPayout, projectedPayout } from '@/lib/odds'
+import { optionColor } from '@/lib/options'
 
 import { Button, Copium, Field, inputClass } from './ui'
 
@@ -25,6 +26,8 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
 
   const lockedGuess = myPositions.find((p) => p.guess !== null)?.guess ?? null
   const [side, setSide] = useState<Side>('yes')
+  const [optionId, setOptionId] = useState<number | null>(market.options[0]?.id ?? null)
+  const option = market.options.find((o) => o.id === optionId)
   const [guess, setGuess] = useState(lockedGuess?.toString() ?? '')
   const [amount, setAmount] = useState('')
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
@@ -49,7 +52,11 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
         marketId: market.id,
         amount: value,
         idempotencyKey,
-        ...(market.kind === 'binary' ? { side } : { guess: Number(guess) }),
+        ...(market.kind === 'binary'
+          ? { side }
+          : market.kind === 'choice'
+            ? { optionId: optionId ?? undefined }
+            : { guess: Number(guess) }),
       },
       {
         onSuccess: (result) => {
@@ -109,6 +116,37 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
                 <span className="text-lg font-bold uppercase">{s}</span>
                 <span className="text-xs text-zinc-400 tabular-nums">
                   {formatPercent(p)} · {m ? `${m.toFixed(2)}×` : 'first!'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : market.kind === 'choice' ? (
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Answer">
+          {market.options.map((o, index) => {
+            const m = outcomeMultiplier(market.pool.total, o.pool)
+            const color = optionColor(index)
+            const selected = o.id === optionId
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => change(setOptionId)(o.id)}
+                className={clsx(
+                  'flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left focus-ring transition',
+                  selected ? 'bg-white/8' : 'border-white/8 bg-white/3 hover:border-white/20',
+                )}
+                style={selected ? { borderColor: color } : undefined}
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                <span className="min-w-0 flex-1 truncate font-semibold">{o.label}</span>
+                <span className="shrink-0 text-xs text-zinc-400 tabular-nums">
+                  {formatPercent(o.probability)} · {m ? `${m.toFixed(2)}×` : 'first!'}
                 </span>
               </button>
             )
@@ -186,6 +224,21 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
               market.pool,
               side,
               myPositions.find((p) => p.side === side)?.stake ?? 0,
+              value,
+            )}
+          />
+        </div>
+      )}
+
+      {market.kind === 'choice' && option && value > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-white/4 px-3 py-2 text-sm">
+          <span className="truncate text-zinc-400">Payout if {option.label} wins</span>
+          <Copium
+            className="shrink-0 text-copium"
+            amount={parimutuelPayout(
+              market.pool.total,
+              option.pool,
+              myPositions.find((p) => p.optionId === option.id)?.stake ?? 0,
               value,
             )}
           />

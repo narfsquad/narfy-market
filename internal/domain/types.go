@@ -9,10 +9,12 @@ type MarketKind string
 const (
 	MarketKindBinary  MarketKind = "binary"
 	MarketKindNumeric MarketKind = "numeric"
+	// MarketKindChoice markets have 2 or more fixed answers, exactly one wins.
+	MarketKindChoice MarketKind = "choice"
 )
 
 func (k MarketKind) Valid() bool {
-	return k == MarketKindBinary || k == MarketKindNumeric
+	return k == MarketKindBinary || k == MarketKindNumeric || k == MarketKindChoice
 }
 
 type MarketStatus string

@@ -11,21 +11,25 @@ import (
 )
 
 type NewSuggestionBody struct {
-	Kind        string     `json:"kind"                validate:"required,oneof=binary numeric" enums:"binary,numeric"`
-	Title       string     `json:"title"               validate:"required,min=3,max=140"`
-	Description string     `json:"description"         validate:"max=5000"`
-	Unit        *string    `json:"unit,omitempty"      validate:"omitempty,max=16"`
-	Tolerance   *float64   `json:"tolerance,omitempty" validate:"omitempty,gt=0"`
-	ClosesAt    *time.Time `json:"closesAt,omitempty"`
+	Kind        string   `json:"kind"                validate:"required,oneof=binary numeric choice" enums:"binary,numeric,choice"`
+	Title       string   `json:"title"               validate:"required,min=3,max=140"`
+	Description string   `json:"description"         validate:"max=5000"`
+	Unit        *string  `json:"unit,omitempty"      validate:"omitempty,max=16"`
+	Tolerance   *float64 `json:"tolerance,omitempty" validate:"omitempty,gt=0"`
+	// Options are the answers of a choice market (2 to 10).
+	Options  []string   `json:"options,omitempty"  validate:"omitempty,max=10,dive,max=80"`
+	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
 type UpdateSuggestionBody struct {
-	Kind        *string    `json:"kind,omitempty"        validate:"omitempty,oneof=binary numeric" enums:"binary,numeric"`
-	Title       *string    `json:"title,omitempty"       validate:"omitempty,min=3,max=140"`
-	Description *string    `json:"description,omitempty" validate:"omitempty,max=5000"`
-	Unit        *string    `json:"unit,omitempty"        validate:"omitempty,max=16"`
-	Tolerance   *float64   `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
-	ClosesAt    *time.Time `json:"closesAt,omitempty"`
+	Kind        *string  `json:"kind,omitempty"        validate:"omitempty,oneof=binary numeric choice" enums:"binary,numeric,choice"`
+	Title       *string  `json:"title,omitempty"       validate:"omitempty,min=3,max=140"`
+	Description *string  `json:"description,omitempty" validate:"omitempty,max=5000"`
+	Unit        *string  `json:"unit,omitempty"        validate:"omitempty,max=16"`
+	Tolerance   *float64 `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
+	// Options replaces all answers of a choice suggestion.
+	Options  []string   `json:"options,omitempty"   validate:"omitempty,max=10,dive,max=80"`
+	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
 type ApproveSuggestionBody struct {
@@ -40,12 +44,13 @@ type RejectSuggestionBody struct {
 
 type SuggestionResponse struct {
 	ID            int64      `json:"id"`
-	Kind          string     `json:"kind"   enums:"binary,numeric"`
+	Kind          string     `json:"kind"   enums:"binary,numeric,choice"`
 	Status        string     `json:"status" enums:"pending,approved,rejected"`
 	Title         string     `json:"title"`
 	Description   string     `json:"description"`
 	Unit          *string    `json:"unit"`
 	Tolerance     *float64   `json:"tolerance"`
+	Options       []string   `json:"options"`
 	ClosesAt      *time.Time `json:"closesAt"`
 	RequestedBy   int64      `json:"requestedBy"`
 	RequesterName string     `json:"requesterName"`
@@ -64,6 +69,7 @@ func toSuggestionResponse(r store.MarketRequest, requesterName string) Suggestio
 		Description:   r.Description,
 		Unit:          r.Unit,
 		Tolerance:     r.Tolerance,
+		Options:       DecodeOptions(r.Options),
 		ClosesAt:      r.ClosesAt,
 		RequestedBy:   r.RequestedBy,
 		RequesterName: requesterName,
@@ -97,6 +103,7 @@ func (h *Handler) createSuggestion(w http.ResponseWriter, r *http.Request) {
 		Description: body.Description,
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
+		Options:     body.Options,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {
@@ -186,6 +193,7 @@ func (h *Handler) updateSuggestion(w http.ResponseWriter, r *http.Request) {
 		Description: body.Description,
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
+		Options:     body.Options,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {
@@ -224,7 +232,7 @@ func (h *Handler) approveSuggestion(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusCreated, ToResponse(created, 0, 0, 0, h.now()))
+	h.respondMarket(w, r, created.ID, http.StatusCreated)
 }
 
 // rejectSuggestion declines a suggestion.

@@ -29,9 +29,16 @@ import {
   StatusBadge,
 } from '@/components/ui'
 import { formatDate, formatRelative } from '@/lib/format'
+import { optionColor } from '@/lib/options'
 
 const onError = (err: Error) =>
   toast.error(err instanceof ApiError ? err.description : 'Something went wrong')
+
+const kindLabels: Record<MarketRequest['kind'], string> = {
+  binary: 'Yes / No',
+  numeric: 'Number',
+  choice: 'Multiple choice',
+}
 
 const sections = ['Suggestions', 'Resolve', 'Create', 'Copium'] as const
 type Section = (typeof sections)[number]
@@ -91,11 +98,20 @@ function RequestCard({ request }: { request: MarketRequest }) {
           by <span className="text-zinc-200">{request.requesterName}</span> ·{' '}
           {formatRelative(request.createdAt)}
         </span>
-        <span>{request.kind === 'binary' ? 'Yes / No' : 'Number'}</span>
+        <span>{kindLabels[request.kind]}</span>
       </div>
       <h3 className="font-display text-lg font-semibold">{request.title}</h3>
       {request.description && (
         <p className="text-sm whitespace-pre-line text-zinc-400">{request.description}</p>
+      )}
+      {request.kind === 'choice' && (
+        <ul className="flex flex-wrap gap-1.5">
+          {request.options.map((o) => (
+            <li key={o} className="rounded-md bg-white/6 px-2 py-0.5 text-xs text-zinc-200">
+              {o}
+            </li>
+          ))}
+        </ul>
       )}
       <dl className="grid grid-cols-2 gap-2 text-xs text-zinc-400">
         <div>
@@ -157,6 +173,7 @@ function RequestCard({ request }: { request: MarketRequest }) {
             description: request.description,
             unit: request.unit ?? undefined,
             tolerance: request.tolerance ?? undefined,
+            options: request.options,
             closesAt: request.closesAt ?? undefined,
           }}
           submitLabel="Save changes"
@@ -208,12 +225,18 @@ function ResolveQueue() {
 
 function ResolveDialog({ market, onClose }: { market: Market; onClose: () => void }) {
   const [outcome, setOutcome] = useState<Side | null>(null)
+  const [optionId, setOptionId] = useState<number | null>(null)
   const [value, setValue] = useState('')
   const [note, setNote] = useState('')
   const resolve = useResolveMarket()
   const cancel = useCancelMarket()
   const noteOrUndefined = note.trim() || undefined
-  const ready = market.kind === 'binary' ? outcome !== null : value !== ''
+  const ready =
+    market.kind === 'binary'
+      ? outcome !== null
+      : market.kind === 'choice'
+        ? optionId !== null
+        : value !== ''
 
   const submit = () =>
     resolve.mutate(
@@ -222,7 +245,9 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
         note: noteOrUndefined,
         ...(market.kind === 'binary'
           ? { outcome: outcome ?? undefined }
-          : { value: Number(value) }),
+          : market.kind === 'choice'
+            ? { optionId: optionId ?? undefined }
+            : { value: Number(value) }),
       },
       {
         onSuccess: () => {
@@ -249,6 +274,31 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
               >
                 {s.toUpperCase()}
               </Button>
+            ))}
+          </div>
+        ) : market.kind === 'choice' ? (
+          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Winning answer">
+            {market.options.map((o, index) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={optionId === o.id}
+                onClick={() => setOptionId(o.id)}
+                className={clsx(
+                  'flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left focus-ring transition',
+                  optionId === o.id
+                    ? 'border-copium bg-copium/10'
+                    : 'border-white/8 bg-white/3 hover:border-white/20',
+                )}
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: optionColor(index) }}
+                />
+                <span className="min-w-0 flex-1 truncate font-semibold">{o.label}</span>
+                <Copium amount={o.pool} className="shrink-0 text-xs text-zinc-400" />
+              </button>
             ))}
           </div>
         ) : (

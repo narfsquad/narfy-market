@@ -87,7 +87,14 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
+      options:
+        description: Options are the answers of a choice market (2 to 10).
+        items:
+          type: string
+        maxItems: 10
+        type: array
       title:
         maxLength: 140
         minLength: 3
@@ -104,6 +111,14 @@ definitions:
     type: object
   market.HistoryPointResponse:
     properties:
+      options:
+        additionalProperties:
+          format: float64
+          type: number
+        description: |-
+          Options maps option id to its implied probability (choice markets only).
+          Options nobody bet on yet are missing.
+        type: object
       t:
         type: string
       totalPool:
@@ -122,7 +137,14 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
+      options:
+        description: Options are the answers of a choice market (2 to 10).
+        items:
+          type: string
+        maxItems: 10
+        type: array
       title:
         maxLength: 140
         minLength: 3
@@ -136,6 +158,19 @@ definitions:
     - kind
     - title
     type: object
+  market.OptionResponse:
+    properties:
+      id:
+        type: integer
+      label:
+        type: string
+      pool:
+        type: integer
+      probability:
+        description: Probability is the implied chance of this answer (option pool
+          / total pool).
+        type: number
+    type: object
   market.PlaceWagerBody:
     properties:
       amount:
@@ -146,6 +181,9 @@ definitions:
         description: Guess is required for numeric markets. Top-ups must repeat the
           same guess.
         type: number
+      optionId:
+        description: OptionID is required for choice markets.
+        type: integer
       side:
         description: Side is required for binary markets.
         enum:
@@ -200,10 +238,17 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
       marketTitle:
         type: string
+      optionId:
+        type: integer
+      optionLabel:
+        type: string
       payout:
+        type: integer
+      resolvedOptionId:
         type: integer
       resolvedOutcome:
         enum:
@@ -230,6 +275,10 @@ definitions:
         type: string
       guess:
         type: number
+      optionId:
+        type: integer
+      optionLabel:
+        type: string
       payout:
         type: integer
       side:
@@ -253,6 +302,9 @@ definitions:
       note:
         maxLength: 1000
         type: string
+      optionId:
+        description: OptionID is the winning answer of a choice market.
+        type: integer
       outcome:
         description: Outcome resolves binary markets.
         enum:
@@ -277,13 +329,23 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
+      options:
+        description: Options lists the answers of choice markets in display order,
+          empty otherwise.
+        items:
+          $ref: '#/definitions/market.OptionResponse'
+        type: array
       pool:
         $ref: '#/definitions/market.PoolResponse'
       resolutionNote:
         type: string
       resolvedAt:
         type: string
+      resolvedOptionId:
+        description: ResolvedOptionID is the winning answer of a resolved choice market.
+        type: integer
       resolvedOutcome:
         enum:
         - "yes"
@@ -321,9 +383,14 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
       marketId:
         type: integer
+      options:
+        items:
+          type: string
+        type: array
       requestedBy:
         type: integer
       requesterName:
@@ -373,7 +440,14 @@ definitions:
         enum:
         - binary
         - numeric
+        - choice
         type: string
+      options:
+        description: Options replaces all answers of a choice suggestion.
+        items:
+          type: string
+        maxItems: 10
+        type: array
       title:
         maxLength: 140
         minLength: 3
@@ -398,6 +472,10 @@ definitions:
         type: number
       id:
         type: integer
+      optionId:
+        type: integer
+      optionLabel:
+        type: string
       side:
         enum:
         - "yes"

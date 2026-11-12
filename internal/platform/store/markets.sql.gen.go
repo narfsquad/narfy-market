@@ -19,7 +19,7 @@ SET status          = 'cancelled',
     resolved_at     = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now'),
     updated_at      = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE id = ?2 AND status = 'open'
-RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolution_note, resolved_at, created_by, created_at, updated_at
+RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolved_option_id, resolution_note, resolved_at, created_by, created_at, updated_at
 `
 
 type CancelMarketParams struct {
@@ -41,6 +41,7 @@ func (q *Queries) CancelMarket(ctx context.Context, arg CancelMarketParams) (Mar
 		&i.ClosesAt,
 		&i.ResolvedOutcome,
 		&i.ResolvedValue,
+		&i.ResolvedOptionID,
 		&i.ResolutionNote,
 		&i.ResolvedAt,
 		&i.CreatedBy,
@@ -53,7 +54,7 @@ func (q *Queries) CancelMarket(ctx context.Context, arg CancelMarketParams) (Mar
 const createMarket = `-- name: CreateMarket :one
 INSERT INTO markets (kind, title, description, unit, tolerance, closes_at, created_by)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolution_note, resolved_at, created_by, created_at, updated_at
+RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolved_option_id, resolution_note, resolved_at, created_by, created_at, updated_at
 `
 
 type CreateMarketParams struct {
@@ -88,6 +89,7 @@ func (q *Queries) CreateMarket(ctx context.Context, arg CreateMarketParams) (Mar
 		&i.ClosesAt,
 		&i.ResolvedOutcome,
 		&i.ResolvedValue,
+		&i.ResolvedOptionID,
 		&i.ResolutionNote,
 		&i.ResolvedAt,
 		&i.CreatedBy,
@@ -97,8 +99,32 @@ func (q *Queries) CreateMarket(ctx context.Context, arg CreateMarketParams) (Mar
 	return i, err
 }
 
+const createMarketOption = `-- name: CreateMarketOption :one
+INSERT INTO market_options (market_id, position, label)
+VALUES (?1, ?2, ?3)
+RETURNING id, market_id, position, label
+`
+
+type CreateMarketOptionParams struct {
+	MarketID int64
+	Position int64
+	Label    string
+}
+
+func (q *Queries) CreateMarketOption(ctx context.Context, arg CreateMarketOptionParams) (MarketOption, error) {
+	row := q.db.QueryRowContext(ctx, createMarketOption, arg.MarketID, arg.Position, arg.Label)
+	var i MarketOption
+	err := row.Scan(
+		&i.ID,
+		&i.MarketID,
+		&i.Position,
+		&i.Label,
+	)
+	return i, err
+}
+
 const getMarket = `-- name: GetMarket :one
-SELECT id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolution_note, resolved_at, created_by, created_at, updated_at FROM markets WHERE id = ?
+SELECT id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolved_option_id, resolution_note, resolved_at, created_by, created_at, updated_at FROM markets WHERE id = ?
 `
 
 func (q *Queries) GetMarket(ctx context.Context, id int64) (Market, error) {
@@ -115,6 +141,7 @@ func (q *Queries) GetMarket(ctx context.Context, id int64) (Market, error) {
 		&i.ClosesAt,
 		&i.ResolvedOutcome,
 		&i.ResolvedValue,
+		&i.ResolvedOptionID,
 		&i.ResolutionNote,
 		&i.ResolvedAt,
 		&i.CreatedBy,
@@ -124,8 +151,24 @@ func (q *Queries) GetMarket(ctx context.Context, id int64) (Market, error) {
 	return i, err
 }
 
+const getMarketOption = `-- name: GetMarketOption :one
+SELECT id, market_id, position, label FROM market_options WHERE id = ?
+`
+
+func (q *Queries) GetMarketOption(ctx context.Context, id int64) (MarketOption, error) {
+	row := q.db.QueryRowContext(ctx, getMarketOption, id)
+	var i MarketOption
+	err := row.Scan(
+		&i.ID,
+		&i.MarketID,
+		&i.Position,
+		&i.Label,
+	)
+	return i, err
+}
+
 const getMarketWithStats = `-- name: GetMarketWithStats :one
-SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
+SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants
@@ -156,6 +199,7 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, id int64) (GetMarketWi
 		&i.Market.ClosesAt,
 		&i.Market.ResolvedOutcome,
 		&i.Market.ResolvedValue,
+		&i.Market.ResolvedOptionID,
 		&i.Market.ResolutionNote,
 		&i.Market.ResolvedAt,
 		&i.Market.CreatedBy,
@@ -169,7 +213,7 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, id int64) (GetMarketWi
 }
 
 const listMarketsWithStats = `-- name: ListMarketsWithStats :many
-SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
+SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants
@@ -207,6 +251,7 @@ func (q *Queries) ListMarketsWithStats(ctx context.Context, status *string) ([]L
 			&i.Market.ClosesAt,
 			&i.Market.ResolvedOutcome,
 			&i.Market.ResolvedValue,
+			&i.Market.ResolvedOptionID,
 			&i.Market.ResolutionNote,
 			&i.Market.ResolvedAt,
 			&i.Market.CreatedBy,
@@ -229,8 +274,55 @@ func (q *Queries) ListMarketsWithStats(ctx context.Context, status *string) ([]L
 	return items, nil
 }
 
+const listOptionPools = `-- name: ListOptionPools :many
+SELECT o.id, o.market_id, o.position, o.label,
+       CAST(coalesce(sum(p.stake), 0) AS INTEGER) AS pool
+FROM market_options o
+LEFT JOIN positions p ON p.option_id = o.id
+WHERE o.market_id = coalesce(?1, o.market_id)
+GROUP BY o.id
+ORDER BY o.market_id, o.position
+`
+
+type ListOptionPoolsRow struct {
+	MarketOption MarketOption
+	Pool         int64
+}
+
+// Options with their pool, for one market or (market_id NULL) all markets.
+func (q *Queries) ListOptionPools(ctx context.Context, marketID *int64) ([]ListOptionPoolsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listOptionPools, marketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOptionPoolsRow{}
+	for rows.Next() {
+		var i ListOptionPoolsRow
+		if err := rows.Scan(
+			&i.MarketOption.ID,
+			&i.MarketOption.MarketID,
+			&i.MarketOption.Position,
+			&i.MarketOption.Label,
+			&i.Pool,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const marketHistory = `-- name: MarketHistory :many
 SELECT w.created_at,
+       w.option_id,
+       w.amount,
        CAST(sum(CASE WHEN w.side = 'yes' THEN w.amount ELSE 0 END) OVER running AS INTEGER) AS yes_pool,
        CAST(sum(w.amount) OVER running AS INTEGER)                                         AS total_pool
 FROM wagers w
@@ -241,11 +333,14 @@ ORDER BY w.created_at, w.id
 
 type MarketHistoryRow struct {
 	CreatedAt time.Time
+	OptionID  *int64
+	Amount    int64
 	YesPool   int64
 	TotalPool int64
 }
 
-// Running pool sizes after every wager, used to draw the odds chart.
+// Running pool sizes after every wager, used to draw the odds chart. Choice
+// markets accumulate option_id / amount per option in Go.
 func (q *Queries) MarketHistory(ctx context.Context, marketID int64) ([]MarketHistoryRow, error) {
 	rows, err := q.db.QueryContext(ctx, marketHistory, marketID)
 	if err != nil {
@@ -255,7 +350,13 @@ func (q *Queries) MarketHistory(ctx context.Context, marketID int64) ([]MarketHi
 	items := []MarketHistoryRow{}
 	for rows.Next() {
 		var i MarketHistoryRow
-		if err := rows.Scan(&i.CreatedAt, &i.YesPool, &i.TotalPool); err != nil {
+		if err := rows.Scan(
+			&i.CreatedAt,
+			&i.OptionID,
+			&i.Amount,
+			&i.YesPool,
+			&i.TotalPool,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -271,27 +372,30 @@ func (q *Queries) MarketHistory(ctx context.Context, marketID int64) ([]MarketHi
 
 const resolveMarket = `-- name: ResolveMarket :one
 UPDATE markets
-SET status           = 'resolved',
-    resolved_outcome = ?1,
-    resolved_value   = ?2,
-    resolution_note  = ?3,
+SET status             = 'resolved',
+    resolved_outcome   = ?1,
+    resolved_value     = ?2,
+    resolved_option_id = ?3,
+    resolution_note  = ?4,
     resolved_at      = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now'),
     updated_at       = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
-WHERE id = ?4 AND status = 'open'
-RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolution_note, resolved_at, created_by, created_at, updated_at
+WHERE id = ?5 AND status = 'open'
+RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolved_option_id, resolution_note, resolved_at, created_by, created_at, updated_at
 `
 
 type ResolveMarketParams struct {
-	ResolvedOutcome *domain.BetSide
-	ResolvedValue   *float64
-	ResolutionNote  *string
-	ID              int64
+	ResolvedOutcome  *domain.BetSide
+	ResolvedValue    *float64
+	ResolvedOptionID *int64
+	ResolutionNote   *string
+	ID               int64
 }
 
 func (q *Queries) ResolveMarket(ctx context.Context, arg ResolveMarketParams) (Market, error) {
 	row := q.db.QueryRowContext(ctx, resolveMarket,
 		arg.ResolvedOutcome,
 		arg.ResolvedValue,
+		arg.ResolvedOptionID,
 		arg.ResolutionNote,
 		arg.ID,
 	)
@@ -307,6 +411,7 @@ func (q *Queries) ResolveMarket(ctx context.Context, arg ResolveMarketParams) (M
 		&i.ClosesAt,
 		&i.ResolvedOutcome,
 		&i.ResolvedValue,
+		&i.ResolvedOptionID,
 		&i.ResolutionNote,
 		&i.ResolvedAt,
 		&i.CreatedBy,
@@ -325,7 +430,7 @@ SET title       = coalesce(?1, title),
     closes_at   = coalesce(?5, closes_at),
     updated_at  = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE id = ?6 AND status = 'open'
-RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolution_note, resolved_at, created_by, created_at, updated_at
+RETURNING id, kind, status, title, description, unit, tolerance, closes_at, resolved_outcome, resolved_value, resolved_option_id, resolution_note, resolved_at, created_by, created_at, updated_at
 `
 
 type UpdateMarketParams struct {
@@ -358,6 +463,7 @@ func (q *Queries) UpdateMarket(ctx context.Context, arg UpdateMarketParams) (Mar
 		&i.ClosesAt,
 		&i.ResolvedOutcome,
 		&i.ResolvedValue,
+		&i.ResolvedOptionID,
 		&i.ResolutionNote,
 		&i.ResolvedAt,
 		&i.CreatedBy,

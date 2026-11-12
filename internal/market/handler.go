@@ -74,10 +74,15 @@ func (h *Handler) listMarkets(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
+	options, err := h.service.OptionPools(r.Context(), nil)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
 	now := h.now()
 	items := make([]Response, len(rows))
 	for i, row := range rows {
-		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, now)
+		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, options[row.Market.ID], now)
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[Response]{Items: items})
 }
@@ -97,12 +102,7 @@ func (h *Handler) getMarket(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	row, err := h.service.Get(r.Context(), id)
-	if err != nil {
-		httpx.Error(w, r, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, h.now()))
+	h.respondMarket(w, r, id, http.StatusOK)
 }
 
 // marketHistory returns how the implied probability evolved with every bet.
@@ -125,11 +125,20 @@ func (h *Handler) marketHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := make([]HistoryPointResponse, len(rows))
+	optionPools := map[int64]int64{}
 	for i, row := range rows {
 		items[i] = HistoryPointResponse{
 			Time:           row.CreatedAt,
 			YesProbability: float64(row.YesPool) / float64(row.TotalPool),
 			TotalPool:      row.TotalPool,
+		}
+		if row.OptionID == nil {
+			continue
+		}
+		optionPools[*row.OptionID] += row.Amount
+		items[i].Options = make(map[int64]float64, len(optionPools))
+		for option, pool := range optionPools {
+			items[i].Options[option] = float64(pool) / float64(row.TotalPool)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[HistoryPointResponse]{Items: items})
@@ -162,6 +171,8 @@ func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 			AvatarURL:   row.AvatarUrl,
 			Side:        (*string)(row.Position.Side),
 			Guess:       row.Position.Guess,
+			OptionID:    row.Position.OptionID,
+			OptionLabel: row.OptionLabel,
 			Stake:       row.Position.Stake,
 			Payout:      row.Position.Payout,
 		}
@@ -197,6 +208,8 @@ func (h *Handler) marketWagers(w http.ResponseWriter, r *http.Request) {
 			AvatarURL:   row.AvatarUrl,
 			Side:        (*string)(row.Side),
 			Guess:       row.Guess,
+			OptionID:    row.OptionID,
+			OptionLabel: row.OptionLabel,
 			Amount:      row.Amount,
 			CreatedAt:   row.CreatedAt,
 		}
@@ -244,6 +257,7 @@ func (h *Handler) placeWager(w http.ResponseWriter, r *http.Request) {
 		UserID:         auth.CurrentUser(r).ID,
 		Side:           (*domain.BetSide)(body.Side),
 		Guess:          body.Guess,
+		OptionID:       body.OptionID,
 		Amount:         body.Amount,
 		IdempotencyKey: key,
 	})
@@ -276,18 +290,21 @@ func (h *Handler) myPositions(w http.ResponseWriter, r *http.Request) {
 	items := make([]PortfolioPositionResponse, len(rows))
 	for i, row := range rows {
 		items[i] = PortfolioPositionResponse{
-			MarketID:        row.Position.MarketID,
-			MarketTitle:     row.Title,
-			MarketKind:      string(row.Kind),
-			MarketStatus:    PublicStatus(row.Status, row.ClosesAt, now),
-			ClosesAt:        row.ClosesAt,
-			Unit:            row.Unit,
-			Side:            (*string)(row.Position.Side),
-			Guess:           row.Position.Guess,
-			Stake:           row.Position.Stake,
-			Payout:          row.Position.Payout,
-			ResolvedOutcome: (*string)(row.ResolvedOutcome),
-			ResolvedValue:   row.ResolvedValue,
+			MarketID:         row.Position.MarketID,
+			MarketTitle:      row.Title,
+			MarketKind:       string(row.Kind),
+			MarketStatus:     PublicStatus(row.Status, row.ClosesAt, now),
+			ClosesAt:         row.ClosesAt,
+			Unit:             row.Unit,
+			Side:             (*string)(row.Position.Side),
+			Guess:            row.Position.Guess,
+			OptionID:         row.Position.OptionID,
+			OptionLabel:      row.OptionLabel,
+			Stake:            row.Position.Stake,
+			Payout:           row.Position.Payout,
+			ResolvedOutcome:  (*string)(row.ResolvedOutcome),
+			ResolvedValue:    row.ResolvedValue,
+			ResolvedOptionID: row.ResolvedOptionID,
 		}
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[PortfolioPositionResponse]{Items: items})
@@ -316,13 +333,14 @@ func (h *Handler) createMarket(w http.ResponseWriter, r *http.Request) {
 		Description: body.Description,
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
+		Options:     body.Options,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusCreated, ToResponse(market, 0, 0, 0, h.now()))
+	h.respondMarket(w, r, market.ID, http.StatusCreated)
 }
 
 // updateMarket edits an open market. Settled markets are immutable.
@@ -353,12 +371,7 @@ func (h *Handler) updateMarket(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	row, err := h.service.Get(r.Context(), id)
-	if err != nil {
-		httpx.Error(w, r, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, h.now()))
+	h.respondMarket(w, r, id, http.StatusOK)
 }
 
 // resolveMarket settles a market and pays out the pool ("auflösen").
@@ -387,15 +400,16 @@ func (h *Handler) resolveMarket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err = h.service.Resolve(r.Context(), id, Resolution{
-		Outcome: (*domain.BetSide)(body.Outcome),
-		Value:   body.Value,
-		Note:    body.Note,
+		Outcome:  (*domain.BetSide)(body.Outcome),
+		Value:    body.Value,
+		OptionID: body.OptionID,
+		Note:     body.Note,
 	})
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	h.respondMarket(w, r, id)
+	h.respondMarket(w, r, id, http.StatusOK)
 }
 
 // cancelMarket voids a market and refunds all stakes.
@@ -425,14 +439,20 @@ func (h *Handler) cancelMarket(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	h.respondMarket(w, r, id)
+	h.respondMarket(w, r, id, http.StatusOK)
 }
 
-func (h *Handler) respondMarket(w http.ResponseWriter, r *http.Request, id int64) {
+// respondMarket writes the current state of a market including its pools.
+func (h *Handler) respondMarket(w http.ResponseWriter, r *http.Request, id int64, status int) {
 	row, err := h.service.Get(r.Context(), id)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, h.now()))
+	options, err := h.service.OptionPools(r.Context(), &id)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, status, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, options[id], h.now()))
 }

@@ -18,7 +18,7 @@ const (
 	avatarURL = "https://cdn.discordapp.com/avatars"
 )
 
-var endpoint = oauth2.Endpoint{ //nolint:gosec // public OAuth URLs, not credentials
+var endpoint = oauth2.Endpoint{
 	AuthURL:   authURL,
 	TokenURL:  tokenURL,
 	AuthStyle: oauth2.AuthStyleInParams,

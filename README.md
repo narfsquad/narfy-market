@@ -157,9 +157,9 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 - **CI** (`ci.yml`): path filters run only the backend or website jobs that are
   affected. Backend: golangci-lint, generated-code drift check, tests with race
   detector. Website: oxfmt, oxlint (type aware), tsc, vitest, build. Docker
-  images are built on PRs and pushed to GHCR on `master` (`:master`, `:sha-…`).
+  images are built on PRs and pushed to GHCR on `main` (`:main`, `:sha-…`).
   `CI OK` is the single required status check for branch protection.
-- **Release** (`release.yml`): runs only after CI succeeded on `master`.
+- **Release** (`release.yml`): runs only after CI succeeded on `main`.
   [release-please](https://github.com/googleapis/release-please) keeps a release PR
   with the changelog up to date. Merging it tags `vX.Y.Z`, publishes semver images
   (with SBOM + provenance) and deploys via SSH if the `production` environment is configured.
@@ -169,7 +169,7 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 
 ### Repository setup checklist
 
-1. Branch protection on `master`: require PRs, squash merge only, required check `CI OK`.
+1. Branch protection on `main`: require PRs, squash merge only, required check `CI OK`.
 2. Install the [Renovate app](https://github.com/apps/renovate).
 3. Optional: `RELEASE_PLEASE_TOKEN` secret (PAT / app token) so release PRs trigger CI.
 4. Optional deploy: environment `production` with secret `DEPLOY_SSH_KEY` and

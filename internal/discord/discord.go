@@ -11,11 +11,16 @@ import (
 	"golang.org/x/oauth2"
 )
 
-const apiURL = "https://discord.com/api/v10"
+const (
+	apiURL    = "https://discord.com/api/v10"
+	authURL   = "https://discord.com/oauth2/authorize"
+	tokenURL  = apiURL + "/oauth2/token"
+	avatarURL = "https://cdn.discordapp.com/avatars"
+)
 
 var endpoint = oauth2.Endpoint{ //nolint:gosec // public OAuth URLs, not credentials
-	AuthURL:   "https://discord.com/oauth2/authorize",
-	TokenURL:  apiURL + "/oauth2/token",
+	AuthURL:   authURL,
+	TokenURL:  tokenURL,
 	AuthStyle: oauth2.AuthStyleInParams,
 }
 
@@ -51,7 +56,7 @@ func (u User) AvatarURL() *string {
 	if u.Avatar == nil {
 		return nil
 	}
-	url := fmt.Sprintf("https://cdn.discordapp.com/avatars/%s/%s.png?size=128", u.ID, *u.Avatar)
+	url := fmt.Sprintf("%s/%s/%s.png?size=128", avatarURL, u.ID, *u.Avatar)
 	return &url
 }
 

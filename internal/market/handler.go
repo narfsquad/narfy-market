@@ -9,7 +9,7 @@ import (
 
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/httpx"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 )
 
 type Handler struct {
@@ -32,6 +32,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/wagers", h.marketWagers)
 		r.Post("/wagers", h.placeWager)
 	})
+	r.Post("/market-requests", h.createSuggestion)
+	r.Get("/me/market-requests", h.mySuggestions)
 }
 
 // MountAdmin registers the admin routes.
@@ -40,6 +42,10 @@ func (h *Handler) MountAdmin(r chi.Router) {
 	r.Patch("/markets/{marketID}", h.updateMarket)
 	r.Post("/markets/{marketID}/resolve", h.resolveMarket)
 	r.Post("/markets/{marketID}/cancel", h.cancelMarket)
+	r.Get("/market-requests", h.listSuggestions)
+	r.Patch("/market-requests/{requestID}", h.updateSuggestion)
+	r.Post("/market-requests/{requestID}/approve", h.approveSuggestion)
+	r.Post("/market-requests/{requestID}/reject", h.rejectSuggestion)
 }
 
 // listMarkets returns all markets with their pool statistics.

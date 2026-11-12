@@ -12,7 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/httpx"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 )
 
 const (

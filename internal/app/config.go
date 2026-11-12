@@ -1,5 +1,6 @@
-// Package config loads the service configuration from environment variables.
-package config
+package app
+
+// This file loads the service configuration from environment variables.
 
 import (
 	"errors"
@@ -41,8 +42,8 @@ type Config struct {
 	StartingBalance int64         `env:"STARTING_BALANCE" envDefault:"1000"`
 }
 
-// Load parses the environment and validates the result.
-func Load() (Config, error) {
+// loadConfig parses the environment and validates the result.
+func loadConfig() (Config, error) {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)

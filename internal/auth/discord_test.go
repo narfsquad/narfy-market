@@ -1,4 +1,4 @@
-package discord
+package auth
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 
 const guildID = "123456789"
 
-// fakeDiscord serves the token endpoint and the two API calls the login needs.
-// memberStatus controls the answer of the membership endpoint.
+// fakeDiscord serves the token discordEndpoint and the two API calls the login needs.
+// memberStatus controls the answer of the membership discordEndpoint.
 func fakeDiscord(t *testing.T, memberStatus int) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -33,15 +33,15 @@ func fakeDiscord(t *testing.T, memberStatus int) *httptest.Server {
 	return server
 }
 
-func newTestClient(server *httptest.Server, guild string) *Client {
-	c := NewClient("id", "secret", "http://localhost/callback", guild)
+func newTestDiscordClient(server *httptest.Server, guild string) *DiscordClient {
+	c := NewDiscordClient("id", "secret", "http://localhost/callback", guild)
 	c.oauth.Endpoint.TokenURL = server.URL + "/oauth2/token"
 	c.apiURL = server.URL
 	return c
 }
 
-func TestExchangeWithoutServerRestriction(t *testing.T) {
-	user, err := newTestClient(fakeDiscord(t, http.StatusNotFound), "").Exchange(context.Background(), "code")
+func TestDiscordExchangeWithoutServerRestriction(t *testing.T) {
+	user, err := newTestDiscordClient(fakeDiscord(t, http.StatusNotFound), "").Exchange(context.Background(), "code")
 	if err != nil {
 		t.Fatalf("exchange: %v", err)
 	}
@@ -50,8 +50,8 @@ func TestExchangeWithoutServerRestriction(t *testing.T) {
 	}
 }
 
-func TestExchangeMemberUsesServerNickname(t *testing.T) {
-	user, err := newTestClient(fakeDiscord(t, http.StatusOK), guildID).Exchange(context.Background(), "code")
+func TestDiscordExchangeMemberUsesServerNickname(t *testing.T) {
+	user, err := newTestDiscordClient(fakeDiscord(t, http.StatusOK), guildID).Exchange(context.Background(), "code")
 	if err != nil {
 		t.Fatalf("exchange: %v", err)
 	}
@@ -60,25 +60,25 @@ func TestExchangeMemberUsesServerNickname(t *testing.T) {
 	}
 }
 
-func TestExchangeRejectsNonMembers(t *testing.T) {
-	_, err := newTestClient(fakeDiscord(t, http.StatusNotFound), guildID).Exchange(context.Background(), "code")
-	if !errors.Is(err, ErrNotMember) {
-		t.Fatalf("got %v, want ErrNotMember", err)
+func TestDiscordExchangeRejectsNonMembers(t *testing.T) {
+	_, err := newTestDiscordClient(fakeDiscord(t, http.StatusNotFound), guildID).Exchange(context.Background(), "code")
+	if !errors.Is(err, errNotMember) {
+		t.Fatalf("got %v, want errNotMember", err)
 	}
 }
 
-func TestExchangeSurfacesDiscordOutages(t *testing.T) {
-	_, err := newTestClient(fakeDiscord(t, http.StatusBadGateway), guildID).Exchange(context.Background(), "code")
-	if err == nil || errors.Is(err, ErrNotMember) {
-		t.Fatalf("got %v, want a generic error, not ErrNotMember", err)
+func TestDiscordExchangeSurfacesDiscordOutages(t *testing.T) {
+	_, err := newTestDiscordClient(fakeDiscord(t, http.StatusBadGateway), guildID).Exchange(context.Background(), "code")
+	if err == nil || errors.Is(err, errNotMember) {
+		t.Fatalf("got %v, want a generic error, not errNotMember", err)
 	}
 }
 
-func TestScopes(t *testing.T) {
-	if got := NewClient("id", "s", "r", "").oauth.Scopes; len(got) != 1 {
+func TestDiscordScopes(t *testing.T) {
+	if got := NewDiscordClient("id", "s", "r", "").oauth.Scopes; len(got) != 1 {
 		t.Errorf("unrestricted scopes = %v, want only identify", got)
 	}
-	if got := NewClient("id", "s", "r", guildID).oauth.Scopes; len(got) != 2 || got[1] != "guilds.members.read" {
+	if got := NewDiscordClient("id", "s", "r", guildID).oauth.Scopes; len(got) != 2 || got[1] != "guilds.members.read" {
 		t.Errorf("restricted scopes = %v, want identify + guilds.members.read", got)
 	}
 }

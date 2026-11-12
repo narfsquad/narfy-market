@@ -36,6 +36,7 @@ jobs:
         with:
           filters: |
             backend:
+              - 'api/**'
               - 'cmd/**'
               - 'internal/**'
               - 'pkg/**'
@@ -84,8 +85,8 @@ jobs:
       - name: OpenAPI spec
         run: |
           go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} fmt
-          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} init -g cmd/narfy/main.go -o internal/server/openapi --parseInternal --outputTypes go,json,yaml
-          git diff --exit-code -- cmd internal || (echo "::error::Run 'make generate' and commit the result" && exit 1)
+          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} init -g cmd/narfy/main.go -o api/openapi --parseInternal --outputTypes go,json,yaml
+          git diff --exit-code -- api cmd internal || (echo "::error::Run 'make generate' and commit the result" && exit 1)
       - name: go mod tidy
         run: |
           go mod tidy

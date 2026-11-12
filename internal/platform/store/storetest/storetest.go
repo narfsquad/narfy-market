@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
 // New opens a fresh, fully migrated database.

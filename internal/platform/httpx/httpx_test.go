@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/httpx"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 )
 
 type body struct {

@@ -1,5 +1,6 @@
-// Package discord implements the OAuth2 login flow against Discord.
-package discord
+package auth
+
+// This file implements the OAuth2 login flow against Discord.
 
 import (
 	"context"
@@ -12,24 +13,24 @@ import (
 )
 
 const (
-	apiURL    = "https://discord.com/api/v10"
-	authURL   = "https://discord.com/oauth2/authorize"
-	tokenURL  = apiURL + "/oauth2/token"
-	avatarURL = "https://cdn.discordapp.com/avatars"
+	discordAPIURL    = "https://discord.com/api/v10"
+	discordAuthURL   = "https://discord.com/oauth2/authorize"
+	discordTokenURL  = discordAPIURL + "/oauth2/token"
+	discordAvatarURL = "https://cdn.discordapp.com/avatars"
 )
 
-var endpoint = oauth2.Endpoint{
-	AuthURL:   authURL,
-	TokenURL:  tokenURL,
+var discordEndpoint = oauth2.Endpoint{
+	AuthURL:   discordAuthURL,
+	TokenURL:  discordTokenURL,
 	AuthStyle: oauth2.AuthStyleInParams,
 }
 
-// ErrNotMember means the user is not on the Discord server the login is
+// errNotMember means the user is not on the Discord server the login is
 // restricted to.
-var ErrNotMember = errors.New("discord: user is not a member of the required server")
+var errNotMember = errors.New("auth: user is not a member of the required server")
 
-// User is the subset of the Discord user object we care about.
-type User struct {
+// DiscordUser is the subset of the Discord user object we care about.
+type DiscordUser struct {
 	ID         string  `json:"id"`
 	Username   string  `json:"username"`
 	GlobalName *string `json:"global_name"`
@@ -41,7 +42,7 @@ type User struct {
 
 // DisplayName prefers the server nickname, then the global display name and
 // finally the unique username.
-func (u User) DisplayName() string {
+func (u DiscordUser) DisplayName() string {
 	if u.Nick != nil && *u.Nick != "" {
 		return *u.Nick
 	}
@@ -52,19 +53,20 @@ func (u User) DisplayName() string {
 }
 
 // AvatarURL returns the CDN URL of the avatar or nil when none is set.
-func (u User) AvatarURL() *string {
+func (u DiscordUser) AvatarURL() *string {
 	if u.Avatar == nil {
 		return nil
 	}
-	url := fmt.Sprintf("%s/%s/%s.png?size=128", avatarURL, u.ID, *u.Avatar)
+	url := fmt.Sprintf("%s/%s/%s.png?size=128", discordAvatarURL, u.ID, *u.Avatar)
 	return &url
 }
 
-type member struct {
+type discordMember struct {
 	Nick *string `json:"nick"`
 }
 
-type Client struct {
+// DiscordClient logs users in with Discord.
+type DiscordClient struct {
 	oauth *oauth2.Config
 	// guildID restricts logins to members of this server. Empty allows
 	// every Discord user.
@@ -72,61 +74,62 @@ type Client struct {
 	apiURL  string
 }
 
-func NewClient(clientID, clientSecret, redirectURL, guildID string) *Client {
+func NewDiscordClient(clientID, clientSecret, redirectURL, guildID string) *DiscordClient {
 	scopes := []string{"identify"}
 	if guildID != "" {
 		scopes = append(scopes, "guilds.members.read")
 	}
-	return &Client{
+	return &DiscordClient{
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
 			ClientSecret: clientSecret,
 			RedirectURL:  redirectURL,
 			Scopes:       scopes,
-			Endpoint:     endpoint,
+			Endpoint:     discordEndpoint,
 		},
 		guildID: guildID,
-		apiURL:  apiURL,
+		apiURL:  discordAPIURL,
 	}
 }
 
 // AuthCodeURL is where the browser is sent to grant access.
-func (c *Client) AuthCodeURL(state string) string {
+func (c *DiscordClient) AuthCodeURL(state string) string {
 	return c.oauth.AuthCodeURL(state, oauth2.SetAuthURLParam("prompt", "none"))
 }
 
 // Exchange trades the authorization code for a token and fetches the user.
 // When the login is restricted to a server it also verifies the membership
-// and returns ErrNotMember for outsiders.
-func (c *Client) Exchange(ctx context.Context, code string) (User, error) {
+// and returns errNotMember for outsiders.
+func (c *DiscordClient) Exchange(ctx context.Context, code string) (DiscordUser, error) {
 	token, err := c.oauth.Exchange(ctx, code)
 	if err != nil {
-		return User{}, fmt.Errorf("exchange code: %w", err)
+		return DiscordUser{}, fmt.Errorf("exchange code: %w", err)
 	}
 	client := c.oauth.Client(ctx, token)
 
-	var user User
+	var user DiscordUser
 	if _, err := c.get(ctx, client, "/users/@me", &user); err != nil {
-		return User{}, fmt.Errorf("fetch user: %w", err)
+		return DiscordUser{}, fmt.Errorf("fetch user: %w", err)
 	}
 	if c.guildID == "" {
 		return user, nil
 	}
 
-	var m member
-	status, err := c.get(ctx, client, "/users/@me/guilds/"+c.guildID+"/member", &m)
+	var m discordMember
+	url := fmt.Sprintf("/users/@me/guilds/%s/member", c.guildID)
+	status, err := c.get(ctx, client, url, &m)
 	if status == http.StatusNotFound {
-		return User{}, ErrNotMember
+		return DiscordUser{}, errNotMember
 	}
 	if err != nil {
-		return User{}, fmt.Errorf("fetch server membership: %w", err)
+		return DiscordUser{}, fmt.Errorf("fetch server membership: %w", err)
 	}
 	user.Nick = m.Nick
 	return user, nil
 }
 
 // get fetches a Discord API resource into out and reports the HTTP status.
-func (c *Client) get(ctx context.Context, client *http.Client, path string, out any) (int, error) {
+func (c *DiscordClient) get(ctx context.Context, client *http.Client, path string, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.apiURL+path, http.NoBody)
 	if err != nil {
 		return 0, fmt.Errorf("build request: %w", err)

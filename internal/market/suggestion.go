@@ -1,4 +1,4 @@
-package request
+package market
 
 import (
 	"context"
@@ -9,21 +9,14 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/market"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
-// Service handles suggested markets and their review.
-type Service struct {
-	store   *store.Store
-	markets *market.Service
-}
+// Suggestions are markets proposed by users that admins still have to
+// review. Approving one creates the market.
 
-func NewService(st *store.Store, markets *market.Service) *Service {
-	return &Service{store: st, markets: markets}
-}
-
-type Draft struct {
+// SuggestionDraft is a market proposed by a user.
+type SuggestionDraft struct {
 	Kind        domain.MarketKind
 	Title       string
 	Description string
@@ -32,7 +25,8 @@ type Draft struct {
 	ClosesAt    *time.Time
 }
 
-type Patch struct {
+// SuggestionPatch is an admin edit of a pending suggestion.
+type SuggestionPatch struct {
 	Kind        *domain.MarketKind
 	Title       *string
 	Description *string
@@ -41,11 +35,11 @@ type Patch struct {
 	ClosesAt    *time.Time
 }
 
-func (s *Service) Create(ctx context.Context, userID int64, draft Draft) (store.MarketRequest, error) {
+func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDraft) (store.MarketRequest, error) {
 	if !draft.Kind.Valid() {
 		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary or numeric")
 	}
-	// Tolerance is optional for requests, admins can fill it in on review.
+	// Tolerance is optional for suggestions, admins can fill it in on review.
 	if draft.Kind == domain.MarketKindBinary && draft.Tolerance != nil {
 		return store.MarketRequest{}, domain.Invalid("tolerance_not_allowed", "yes/no markets do not have a tolerance")
 	}
@@ -64,21 +58,21 @@ func (s *Service) Create(ctx context.Context, userID int64, draft Draft) (store.
 	})
 }
 
-func (s *Service) ListMine(ctx context.Context, userID int64) ([]store.ListUserMarketRequestsRow, error) {
+func (s *Service) MySuggestions(ctx context.Context, userID int64) ([]store.ListUserMarketRequestsRow, error) {
 	return s.store.ListUserMarketRequests(ctx, userID)
 }
 
-func (s *Service) List(ctx context.Context, status *domain.RequestStatus) ([]store.ListMarketRequestsRow, error) {
+func (s *Service) Suggestions(ctx context.Context, status *domain.RequestStatus) ([]store.ListMarketRequestsRow, error) {
 	return s.store.ListMarketRequests(ctx, (*string)(status))
 }
 
-func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.MarketRequest, error) {
+func (s *Service) UpdateSuggestion(ctx context.Context, id int64, patch SuggestionPatch) (store.MarketRequest, error) {
 	if patch.Kind != nil && !patch.Kind.Valid() {
 		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary or numeric")
 	}
 	var updated store.MarketRequest
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
-		if _, err := pendingRequest(ctx, q, id); err != nil {
+		if _, err := pendingSuggestion(ctx, q, id); err != nil {
 			return err
 		}
 		var err error
@@ -96,12 +90,12 @@ func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.Mark
 	return updated, err
 }
 
-// Approve turns a pending request into a live market. closesAt overrides the
+// ApproveSuggestion turns a pending suggestion into a live market. closesAt overrides the
 // requested closing time, at least one of both must be set.
-func (s *Service) Approve(ctx context.Context, id, reviewerID int64, closesAt *time.Time, note *string) (store.Market, error) {
+func (s *Service) ApproveSuggestion(ctx context.Context, id, reviewerID int64, closesAt *time.Time, note *string) (store.Market, error) {
 	var created store.Market
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
-		request, err := pendingRequest(ctx, q, id)
+		request, err := pendingSuggestion(ctx, q, id)
 		if err != nil {
 			return err
 		}
@@ -112,7 +106,7 @@ func (s *Service) Approve(ctx context.Context, id, reviewerID int64, closesAt *t
 			return domain.Invalid("closes_at_required", "set a closing time before approving")
 		}
 
-		draft := market.Draft{
+		draft := Draft{
 			Kind:        request.Kind,
 			Title:       request.Title,
 			Description: request.Description,
@@ -120,7 +114,7 @@ func (s *Service) Approve(ctx context.Context, id, reviewerID int64, closesAt *t
 			Tolerance:   request.Tolerance,
 			ClosesAt:    *closesAt,
 		}
-		if err := s.markets.ValidateDraft(draft); err != nil {
+		if err := s.ValidateDraft(draft); err != nil {
 			return err
 		}
 		created, err = q.CreateMarket(ctx, store.CreateMarketParams{
@@ -148,10 +142,10 @@ func (s *Service) Approve(ctx context.Context, id, reviewerID int64, closesAt *t
 	return created, err
 }
 
-func (s *Service) Reject(ctx context.Context, id, reviewerID int64, note *string) (store.MarketRequest, error) {
+func (s *Service) RejectSuggestion(ctx context.Context, id, reviewerID int64, note *string) (store.MarketRequest, error) {
 	var request store.MarketRequest
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
-		if _, err := pendingRequest(ctx, q, id); err != nil {
+		if _, err := pendingSuggestion(ctx, q, id); err != nil {
 			return err
 		}
 		var err error
@@ -166,16 +160,16 @@ func (s *Service) Reject(ctx context.Context, id, reviewerID int64, note *string
 	return request, err
 }
 
-func pendingRequest(ctx context.Context, q *store.Queries, id int64) (store.MarketRequest, error) {
+func pendingSuggestion(ctx context.Context, q *store.Queries, id int64) (store.MarketRequest, error) {
 	request, err := q.GetMarketRequest(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return request, domain.ErrRequestNotFound
+		return request, domain.ErrSuggestionNotFound
 	}
 	if err != nil {
 		return request, fmt.Errorf("get request: %w", err)
 	}
 	if request.Status != domain.RequestStatusPending {
-		return request, domain.ErrRequestNotPending
+		return request, domain.ErrSuggestionNotPending
 	}
 	return request, nil
 }

@@ -13,19 +13,18 @@ new year brings.
 
 ```
 narfy-market/
-├── cmd/narfy/            entrypoint: config, wiring, graceful shutdown
+├── cmd/narfy/            main.go only: API annotations for swag, calls app.Run
+├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
 ├── internal/
-│   ├── market/           markets, bets and settlement (handler, DTOs, service, tests)
-│   ├── request/          suggested markets and their admin review
+│   ├── app/              composition root: config, wiring, router, health checks, shutdown
+│   ├── market/           markets, bets, settlement and user suggestions
 │   ├── auth/             Discord login, sessions, RequireUser/RequireAdmin middleware
 │   ├── user/             me, ledger, leaderboard, Copium grants
-│   ├── store/            SQLite: migrations, SQL queries, sqlc generated code, transactions
-│   ├── httpx/            JSON decoding + validation, problem+json errors
-│   ├── server/           router, global middleware, health checks, generated OpenAPI spec
 │   ├── domain/           shared business errors and enum types
-│   ├── discord/          Discord OAuth2 client
-│   ├── metrics/          Prometheus metrics
-│   └── config/           env based configuration
+│   └── platform/         infrastructure shared by all features
+│       ├── store/        SQLite: migrations, SQL queries, sqlc generated code, transactions
+│       ├── httpx/        JSON decoding + validation, problem+json errors
+│       └── metrics/      Prometheus metrics
 ├── pkg/payout/           reusable, dependency free pari-mutuel math
 ├── website/              React 19 + Vite + Tailwind + TanStack Query + three.js
 ├── monitoring/           Prometheus config, alert rules, Grafana dashboard
@@ -37,18 +36,21 @@ narfy-market/
 ### How the backend packages depend on each other
 
 The Go code is organised by feature: everything about markets lives in
-`internal/market`, from the HTTP handler to the service and its tests. Imports
-only ever point "down", so import cycles cannot happen:
+`internal/market`, from the HTTP handler to the service and its tests. A
+package only gets its own directory when more than one package uses it,
+everything with a single consumer lives next to that consumer (the Discord
+client in `auth`). `internal/app` wires everything together, `cmd/narfy`
+only starts it. Imports only ever point
+"down", so import cycles cannot happen:
 
 ```
-cmd/narfy ──► server ──► market, request, user, auth
-                          │  request ──► market      (approving creates a market)
-                          │  all features ──► auth   (current user, middleware)
-                          ▼
-                httpx, store, domain, metrics
+cmd/narfy ──► app ──► market, user, auth
+                │  all features ──► auth   (current user, middleware)
+                ▼
+      domain, platform/{store, httpx, metrics}
 ```
 
-- Features never import each other sideways, except the one-way edges above.
+- Features never import each other, except `auth` for the logged in user.
 - A feature that needs another feature's *data* uses `store` directly: there is
   one store with all queries, not a repository per service.
 - If two features ever need each other's *logic*, that logic moves down into a
@@ -103,8 +105,8 @@ Go, [chi](https://github.com/go-chi/chi), SQLite via the pure Go [modernc.org/sq
 - **SQLite.** The whole database is one file (`DATABASE_PATH`, `/data/narfy.db` in
   Docker). WAL mode, foreign keys and a busy timeout are set on every connection.
   Back up the `app-data` volume, or stream it with [Litestream](https://litestream.io).
-- **SQL first.** Queries live in `internal/store/queries/*.sql`, sqlc generates
-  type safe Go next to them in `internal/store`. No ORM.
+- **SQL first.** Queries live in `internal/platform/store/queries/*.sql`, sqlc generates
+  type safe Go next to them in `internal/platform/store`. No ORM.
 - **Layers.** Handlers decode + validate DTOs and map to services. Services own
   business rules and transactions and return `domain.Error`s. The API layer maps
   those to [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.

@@ -51,7 +51,7 @@ const docTemplate = `{
                                         "items": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/request.Response"
+                                                "$ref": "#/definitions/market.SuggestionResponse"
                                             }
                                         }
                                     }
@@ -94,7 +94,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/request.UpdateBody"
+                            "$ref": "#/definitions/market.UpdateSuggestionBody"
                         }
                     }
                 ],
@@ -102,7 +102,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/request.Response"
+                            "$ref": "#/definitions/market.SuggestionResponse"
                         }
                     },
                     "404": {
@@ -146,7 +146,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/request.ApproveBody"
+                            "$ref": "#/definitions/market.ApproveSuggestionBody"
                         }
                     }
                 ],
@@ -204,7 +204,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/request.RejectBody"
+                            "$ref": "#/definitions/market.RejectSuggestionBody"
                         }
                     }
                 ],
@@ -212,7 +212,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/request.Response"
+                            "$ref": "#/definitions/market.SuggestionResponse"
                         }
                     },
                     "404": {
@@ -647,7 +647,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "market-requests"
+                    "suggestions"
                 ],
                 "summary": "Suggest a market",
                 "parameters": [
@@ -657,7 +657,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/request.CreateBody"
+                            "$ref": "#/definitions/market.NewSuggestionBody"
                         }
                     }
                 ],
@@ -665,7 +665,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/request.Response"
+                            "$ref": "#/definitions/market.SuggestionResponse"
                         }
                     },
                     "400": {
@@ -1056,7 +1056,7 @@ const docTemplate = `{
                                         "items": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/request.Response"
+                                                "$ref": "#/definitions/market.SuggestionResponse"
                                             }
                                         }
                                     }
@@ -1191,6 +1191,19 @@ const docTemplate = `{
                 }
             }
         },
+        "market.ApproveSuggestionBody": {
+            "type": "object",
+            "properties": {
+                "closesAt": {
+                    "description": "ClosesAt overrides the closing time suggested by the requester.",
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "market.CancelBody": {
             "type": "object",
             "properties": {
@@ -1247,6 +1260,41 @@ const docTemplate = `{
                 },
                 "yesProbability": {
                     "type": "number"
+                }
+            }
+        },
+        "market.NewSuggestionBody": {
+            "type": "object",
+            "required": [
+                "kind",
+                "title"
+            ],
+            "properties": {
+                "closesAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "binary",
+                        "numeric"
+                    ]
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 140,
+                    "minLength": 3
+                },
+                "tolerance": {
+                    "type": "number"
+                },
+                "unit": {
+                    "type": "string",
+                    "maxLength": 16
                 }
             }
         },
@@ -1400,6 +1448,15 @@ const docTemplate = `{
                 }
             }
         },
+        "market.RejectSuggestionBody": {
+            "type": "object",
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "market.ResolveBody": {
             "type": "object",
             "properties": {
@@ -1483,121 +1540,7 @@ const docTemplate = `{
                 }
             }
         },
-        "market.UpdateBody": {
-            "type": "object",
-            "properties": {
-                "closesAt": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string",
-                    "maxLength": 5000
-                },
-                "title": {
-                    "type": "string",
-                    "maxLength": 140,
-                    "minLength": 3
-                },
-                "tolerance": {
-                    "type": "number"
-                },
-                "unit": {
-                    "type": "string",
-                    "maxLength": 16
-                }
-            }
-        },
-        "market.WagerResponse": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "integer"
-                },
-                "avatarUrl": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "displayName": {
-                    "type": "string"
-                },
-                "guess": {
-                    "type": "number"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "side": {
-                    "type": "string",
-                    "enum": [
-                        "yes",
-                        "no"
-                    ]
-                },
-                "userId": {
-                    "type": "integer"
-                }
-            }
-        },
-        "request.ApproveBody": {
-            "type": "object",
-            "properties": {
-                "closesAt": {
-                    "description": "ClosesAt overrides the closing time suggested by the requester.",
-                    "type": "string"
-                },
-                "note": {
-                    "type": "string",
-                    "maxLength": 1000
-                }
-            }
-        },
-        "request.CreateBody": {
-            "type": "object",
-            "required": [
-                "kind",
-                "title"
-            ],
-            "properties": {
-                "closesAt": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string",
-                    "maxLength": 5000
-                },
-                "kind": {
-                    "type": "string",
-                    "enum": [
-                        "binary",
-                        "numeric"
-                    ]
-                },
-                "title": {
-                    "type": "string",
-                    "maxLength": 140,
-                    "minLength": 3
-                },
-                "tolerance": {
-                    "type": "number"
-                },
-                "unit": {
-                    "type": "string",
-                    "maxLength": 16
-                }
-            }
-        },
-        "request.RejectBody": {
-            "type": "object",
-            "properties": {
-                "note": {
-                    "type": "string",
-                    "maxLength": 1000
-                }
-            }
-        },
-        "request.Response": {
+        "market.SuggestionResponse": {
             "type": "object",
             "properties": {
                 "closesAt": {
@@ -1653,7 +1596,31 @@ const docTemplate = `{
                 }
             }
         },
-        "request.UpdateBody": {
+        "market.UpdateBody": {
+            "type": "object",
+            "properties": {
+                "closesAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 140,
+                    "minLength": 3
+                },
+                "tolerance": {
+                    "type": "number"
+                },
+                "unit": {
+                    "type": "string",
+                    "maxLength": 16
+                }
+            }
+        },
+        "market.UpdateSuggestionBody": {
             "type": "object",
             "properties": {
                 "closesAt": {
@@ -1681,6 +1648,39 @@ const docTemplate = `{
                 "unit": {
                     "type": "string",
                     "maxLength": 16
+                }
+            }
+        },
+        "market.WagerResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "displayName": {
+                    "type": "string"
+                },
+                "guess": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "yes",
+                        "no"
+                    ]
+                },
+                "userId": {
+                    "type": "integer"
                 }
             }
         },
@@ -1794,8 +1794,8 @@ const docTemplate = `{
             "name": "markets"
         },
         {
-            "description": "Suggest new markets",
-            "name": "market-requests"
+            "description": "Suggest new markets, admins review them",
+            "name": "suggestions"
         },
         {
             "description": "The logged in user",

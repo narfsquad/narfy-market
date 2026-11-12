@@ -11,10 +11,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SoWieMarkus/narfy-market/internal/discord"
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/metrics"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
 // Session is an issued login. Token is only ever shown to the client, the
@@ -34,12 +33,12 @@ type Config struct {
 // Service handles login, sign-up and sessions.
 type Service struct {
 	store   *store.Store
-	discord *discord.Client
+	discord *DiscordClient
 	metrics *metrics.Metrics
 	cfg     Config
 }
 
-func NewService(st *store.Store, discordClient *discord.Client, m *metrics.Metrics, cfg Config) *Service {
+func NewService(st *store.Store, discordClient *DiscordClient, m *metrics.Metrics, cfg Config) *Service {
 	return &Service{store: st, discord: discordClient, metrics: m, cfg: cfg}
 }
 
@@ -56,7 +55,7 @@ func (s *Service) DiscordLoginURL(state string) string {
 // and issues a session.
 func (s *Service) LoginWithDiscord(ctx context.Context, code string) (Session, error) {
 	profile, err := s.discord.Exchange(ctx, code)
-	if errors.Is(err, discord.ErrNotMember) {
+	if errors.Is(err, errNotMember) {
 		return Session{}, domain.ErrNotGuildMember
 	}
 	if err != nil {

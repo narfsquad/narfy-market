@@ -39,14 +39,14 @@ var (
 	ErrForbidden       = &Error{Kind: KindForbidden, Code: "forbidden", Message: "only admins can do that"}
 	ErrNotGuildMember  = &Error{Kind: KindForbidden, Code: "not_guild_member", Message: "only members of the Narfsquad Discord can log in"}
 
-	ErrUserNotFound    = &Error{Kind: KindNotFound, Code: "user_not_found", Message: "user does not exist"}
-	ErrMarketNotFound  = &Error{Kind: KindNotFound, Code: "market_not_found", Message: "market does not exist"}
-	ErrRequestNotFound = &Error{Kind: KindNotFound, Code: "request_not_found", Message: "market request does not exist"}
+	ErrUserNotFound       = &Error{Kind: KindNotFound, Code: "user_not_found", Message: "user does not exist"}
+	ErrMarketNotFound     = &Error{Kind: KindNotFound, Code: "market_not_found", Message: "market does not exist"}
+	ErrSuggestionNotFound = &Error{Kind: KindNotFound, Code: "request_not_found", Message: "suggestion does not exist"}
 
-	ErrMarketClosed        = &Error{Kind: KindConflict, Code: "market_closed", Message: "this market no longer accepts bets"}
-	ErrMarketNotOpen       = &Error{Kind: KindConflict, Code: "market_not_open", Message: "this market is already settled"}
-	ErrRequestNotPending   = &Error{Kind: KindConflict, Code: "request_not_pending", Message: "this request was already reviewed"}
-	ErrIdempotencyConflict = &Error{Kind: KindConflict, Code: "idempotency_conflict", Message: "idempotency key was already used for a different bet"}
+	ErrMarketClosed         = &Error{Kind: KindConflict, Code: "market_closed", Message: "this market no longer accepts bets"}
+	ErrMarketNotOpen        = &Error{Kind: KindConflict, Code: "market_not_open", Message: "this market is already settled"}
+	ErrSuggestionNotPending = &Error{Kind: KindConflict, Code: "request_not_pending", Message: "this suggestion was already reviewed"}
+	ErrIdempotencyConflict  = &Error{Kind: KindConflict, Code: "idempotency_conflict", Message: "idempotency key was already used for a different bet"}
 
 	ErrInsufficientFunds = &Error{Kind: KindUnprocessable, Code: "insufficient_funds", Message: "you do not have enough Copium"}
 	ErrGuessLocked       = &Error{Kind: KindUnprocessable, Code: "guess_locked", Message: "your guess is locked in, you can only add more Copium to it"}

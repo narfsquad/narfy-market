@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/httpx"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
 type contextKey struct{}

@@ -16,7 +16,7 @@ down:
 generate:
 	sqlc generate
 	go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) fmt
-	go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) init -g cmd/narfy/main.go -o internal/server/openapi --parseInternal --outputTypes go,json,yaml
+	go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) init -g cmd/narfy/main.go -o api/openapi --parseInternal --outputTypes go,json,yaml
 
 lint:
 	golangci-lint run ./...

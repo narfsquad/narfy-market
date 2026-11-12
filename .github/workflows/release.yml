@@ -4,84 +4,84 @@ name: Release
 # deployed. release-please maintains a release PR with the changelog; merging
 # that PR creates the tag, the versioned images and the deployment.
 on:
-    workflow_run:
-        workflows: [CI]
-        branches: [main]
-        types: [completed]
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
 
 permissions:
-    contents: read
+  contents: read
 
 concurrency:
-    group: release
-    cancel-in-progress: false
+  group: release
+  cancel-in-progress: false
 
 jobs:
-    release-please:
-        name: Release PR
-        if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            pull-requests: write
-        outputs:
-            created: ${{ steps.release.outputs.release_created }}
-            version: ${{ steps.release.outputs.version }}
-            tag: ${{ steps.release.outputs.tag_name }}
-        steps:
-            - uses: googleapis/release-please-action@v4
-              id: release
-              with:
-                  # A PAT or GitHub App token lets the release PR trigger CI runs,
-                  # PRs opened with the default GITHUB_TOKEN do not.
-                  token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
-                  target-branch: main
-                  config-file: .github/release-please-config.json
-                  manifest-file: .github/.release-please-manifest.json
+  release-please:
+    name: Release PR
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          # A PAT or GitHub App token lets the release PR trigger CI runs,
+          # PRs opened with the default GITHUB_TOKEN do not.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          target-branch: main
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
 
-    images:
-        name: Publish ${{ matrix.component }} ${{ needs.release-please.outputs.version }}
-        needs: release-please
-        if: needs.release-please.outputs.created == 'true'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            packages: write
-        strategy:
-            matrix:
-                include:
-                    - component: backend
-                      context: .
-                      file: deploy/backend.Dockerfile
-                    - component: website
-                      context: website
-                      file: deploy/website.Dockerfile
-        steps:
-            - uses: actions/checkout@v5
-              with:
-                  ref: ${{ needs.release-please.outputs.tag }}
-            - uses: docker/setup-buildx-action@v3
-            - uses: docker/login-action@v3
-              with:
-                  registry: ghcr.io
-                  username: ${{ github.actor }}
-                  password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: docker/metadata-action@v5
-              id: meta
-              with:
-                  images: ghcr.io/${{ github.repository }}/${{ matrix.component }}
-                  tags: |
-                      type=semver,pattern={{version}},value=${{ needs.release-please.outputs.version }}
-                      type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.version }}
-                      type=raw,value=latest
-            - uses: docker/build-push-action@v6
-              with:
-                  context: ${{ matrix.context }}
-                  file: ${{ matrix.file }}
-                  push: true
-                  tags: ${{ steps.meta.outputs.tags }}
-                  labels: ${{ steps.meta.outputs.labels }}
-                  build-args: VERSION=${{ needs.release-please.outputs.version }}
-                  cache-from: type=gha,scope=${{ matrix.component }}
-                  provenance: mode=max
-                  sbom: true
+  images:
+    name: Publish ${{ matrix.component }} ${{ needs.release-please.outputs.version }}
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - component: backend
+            context: .
+            file: deploy/backend.Dockerfile
+          - component: website
+            context: website
+            file: deploy/website.Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.component }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.release-please.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.version }}
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ needs.release-please.outputs.version }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          provenance: mode=max
+          sbom: true

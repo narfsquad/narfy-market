@@ -1,0 +1,24 @@
+# env
+.env
+*.local
+
+# backend
+/bin/
+coverage.out
+*.db
+*.db-shm
+*.db-wal
+*.test
+
+# website
+node_modules/
+website/dist/
+website/coverage/
+*.tsbuildinfo
+
+# editors / os
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

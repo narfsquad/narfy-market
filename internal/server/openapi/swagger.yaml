@@ -1,0 +1,1179 @@
+basePath: /api/v1
+definitions:
+  auth.DevLoginBody:
+    properties:
+      admin:
+        type: boolean
+      username:
+        maxLength: 32
+        minLength: 2
+        type: string
+    required:
+    - username
+    type: object
+  auth.ProvidersResponse:
+    properties:
+      devLogin:
+        type: boolean
+      discord:
+        type: boolean
+    type: object
+  httpx.FieldError:
+    properties:
+      field:
+        example: amount
+        type: string
+      message:
+        example: must be greater than 0
+        type: string
+    type: object
+  httpx.ListDoc:
+    properties:
+      items:
+        items: {}
+        type: array
+    type: object
+  httpx.Problem:
+    properties:
+      code:
+        example: market_closed
+        type: string
+      detail:
+        example: this market no longer accepts bets
+        type: string
+      errors:
+        items:
+          $ref: '#/definitions/httpx.FieldError'
+        type: array
+      instance:
+        example: /api/v1/markets/1/wagers
+        type: string
+      requestId:
+        description: RequestID correlates the response with server logs.
+        type: string
+      status:
+        example: 409
+        type: integer
+      title:
+        example: Conflict
+        type: string
+      type:
+        example: about:blank
+        type: string
+    type: object
+  market.CancelBody:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+    type: object
+  market.CreateBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    required:
+    - closesAt
+    - kind
+    - title
+    type: object
+  market.HistoryPointResponse:
+    properties:
+      t:
+        type: string
+      totalPool:
+        type: integer
+      yesProbability:
+        type: number
+    type: object
+  market.PlaceWagerBody:
+    properties:
+      amount:
+        example: 50
+        maximum: 1000000000
+        type: integer
+      guess:
+        description: Guess is required for numeric markets. Top-ups must repeat the
+          same guess.
+        type: number
+      side:
+        description: Side is required for binary markets.
+        enum:
+        - "yes"
+        - "no"
+        type: string
+    required:
+    - amount
+    type: object
+  market.PlaceWagerResponse:
+    properties:
+      balance:
+        type: integer
+      replayed:
+        description: Replayed is true when the idempotency key was already used and
+          nothing was booked.
+        type: boolean
+      wagerId:
+        type: integer
+    type: object
+  market.PoolResponse:
+    properties:
+      "no":
+        type: integer
+      participants:
+        type: integer
+      total:
+        type: integer
+      "yes":
+        type: integer
+      yesProbability:
+        description: YesProbability is the implied chance of YES (yes pool / total
+          pool).
+        type: number
+    type: object
+  market.PortfolioPositionResponse:
+    properties:
+      PublicStatus:
+        enum:
+        - open
+        - closed
+        - resolved
+        - cancelled
+        type: string
+      closesAt:
+        type: string
+      guess:
+        type: number
+      marketId:
+        type: integer
+      marketKind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      marketTitle:
+        type: string
+      payout:
+        type: integer
+      resolvedOutcome:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      resolvedValue:
+        type: number
+      side:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      stake:
+        type: integer
+      unit:
+        type: string
+    type: object
+  market.PositionResponse:
+    properties:
+      avatarUrl:
+        type: string
+      displayName:
+        type: string
+      guess:
+        type: number
+      payout:
+        type: integer
+      side:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      stake:
+        type: integer
+      userId:
+        type: integer
+    type: object
+  market.ResolveBody:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+      outcome:
+        description: Outcome resolves binary markets.
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      value:
+        description: Value resolves numeric markets.
+        type: number
+    type: object
+  market.Response:
+    properties:
+      closesAt:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      pool:
+        $ref: '#/definitions/market.PoolResponse'
+      resolutionNote:
+        type: string
+      resolvedAt:
+        type: string
+      resolvedOutcome:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      resolvedValue:
+        type: number
+      status:
+        enum:
+        - open
+        - closed
+        - resolved
+        - cancelled
+        type: string
+      title:
+        type: string
+      tolerance:
+        description: 'Tolerance: a guess this far off earns half the payout weight
+          of a perfect guess.'
+        type: number
+      unit:
+        type: string
+    type: object
+  market.UpdateBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    type: object
+  market.WagerResponse:
+    properties:
+      amount:
+        type: integer
+      avatarUrl:
+        type: string
+      createdAt:
+        type: string
+      displayName:
+        type: string
+      guess:
+        type: number
+      id:
+        type: integer
+      side:
+        enum:
+        - "yes"
+        - "no"
+        type: string
+      userId:
+        type: integer
+    type: object
+  request.ApproveBody:
+    properties:
+      closesAt:
+        description: ClosesAt overrides the closing time suggested by the requester.
+        type: string
+      note:
+        maxLength: 1000
+        type: string
+    type: object
+  request.CreateBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    required:
+    - kind
+    - title
+    type: object
+  request.RejectBody:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+    type: object
+  request.Response:
+    properties:
+      closesAt:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      marketId:
+        type: integer
+      requestedBy:
+        type: integer
+      requesterName:
+        type: string
+      reviewNote:
+        type: string
+      reviewedAt:
+        type: string
+      status:
+        enum:
+        - pending
+        - approved
+        - rejected
+        type: string
+      title:
+        type: string
+      tolerance:
+        type: number
+      unit:
+        type: string
+    type: object
+  request.UpdateBody:
+    properties:
+      closesAt:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      kind:
+        enum:
+        - binary
+        - numeric
+        type: string
+      title:
+        maxLength: 140
+        minLength: 3
+        type: string
+      tolerance:
+        type: number
+      unit:
+        maxLength: 16
+        type: string
+    type: object
+  user.GrantBody:
+    properties:
+      amount:
+        example: 500
+        maximum: 1000000
+        type: integer
+    required:
+    - amount
+    type: object
+  user.GrantResponse:
+    properties:
+      balance:
+        type: integer
+    type: object
+  user.LeaderboardEntryResponse:
+    properties:
+      atStake:
+        type: integer
+      avatarUrl:
+        type: string
+      balance:
+        type: integer
+      displayName:
+        type: string
+      netWorth:
+        type: integer
+      rank:
+        type: integer
+      userId:
+        type: integer
+    type: object
+  user.LedgerEntryResponse:
+    properties:
+      balanceAfter:
+        type: integer
+      createdAt:
+        type: string
+      delta:
+        type: integer
+      id:
+        type: integer
+      marketId:
+        type: integer
+      marketTitle:
+        type: string
+      reason:
+        enum:
+        - signup_bonus
+        - wager
+        - payout
+        - refund
+        - admin_grant
+        type: string
+    type: object
+  user.Response:
+    properties:
+      avatarUrl:
+        type: string
+      balance:
+        type: integer
+      displayName:
+        type: string
+      id:
+        type: integer
+      isAdmin:
+        type: boolean
+      username:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    Prediction market for the Narfsquad. Bet Copium on yes/no questions and numeric guesses.
+    Authentication uses an HttpOnly session cookie (`narfy_session`) issued by the Discord login flow.
+    Errors are returned as RFC 9457 problem details.
+  title: narfy-market API
+  version: "1.0"
+paths:
+  /admin/market-requests:
+    get:
+      parameters:
+      - description: filter by status
+        enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/request.Response'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: List suggestions
+      tags:
+      - admin
+  /admin/market-requests/{requestID}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: request id
+        in: path
+        name: requestID
+        required: true
+        type: integer
+      - description: fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/request.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Edit a suggestion
+      tags:
+      - admin
+  /admin/market-requests/{requestID}/approve:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: request id
+        in: path
+        name: requestID
+        required: true
+        type: integer
+      - description: overrides
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.ApproveBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/market.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Approve a suggestion
+      tags:
+      - admin
+  /admin/market-requests/{requestID}/reject:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: request id
+        in: path
+        name: requestID
+        required: true
+        type: integer
+      - description: reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.RejectBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/request.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Reject a suggestion
+      tags:
+      - admin
+  /admin/markets:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: market
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/market.CreateBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/market.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Create a market
+      tags:
+      - admin
+  /admin/markets/{marketID}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      - description: fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/market.UpdateBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/market.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Edit a market
+      tags:
+      - admin
+  /admin/markets/{marketID}/cancel:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      - description: reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/market.CancelBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/market.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Cancel a market
+      tags:
+      - admin
+  /admin/markets/{marketID}/resolve:
+    post:
+      consumes:
+      - application/json
+      description: Binary markets need an outcome, numeric markets a value. Payouts
+        are booked atomically.
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      - description: result
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/market.ResolveBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/market.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Resolve a market
+      tags:
+      - admin
+  /admin/users/{userID}/grants:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: user id
+        in: path
+        name: userID
+        required: true
+        type: integer
+      - description: amount
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/user.GrantBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.GrantResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Grant Copium
+      tags:
+      - admin
+  /auth/dev/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: fake user
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.DevLoginBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Development login
+      tags:
+      - auth
+  /auth/discord/callback:
+    get:
+      parameters:
+      - description: authorization code
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: state from the login redirect
+        in: query
+        name: state
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Found
+      summary: Discord OAuth callback
+      tags:
+      - auth
+  /auth/discord/login:
+    get:
+      description: Redirects the browser to Discord. A short lived state cookie protects
+        the callback against CSRF.
+      responses:
+        "302":
+          description: Found
+      summary: Log in with Discord
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      responses:
+        "204":
+          description: No Content
+      summary: Log out
+      tags:
+      - auth
+  /auth/providers:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.ProvidersResponse'
+      summary: List login methods
+      tags:
+      - auth
+  /leaderboard:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/user.LeaderboardEntryResponse'
+                  type: array
+              type: object
+      summary: Leaderboard
+      tags:
+      - users
+  /market-requests:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: suggestion
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.CreateBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/request.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Suggest a market
+      tags:
+      - market-requests
+  /markets:
+    get:
+      parameters:
+      - description: filter by stored status
+        enum:
+        - open
+        - resolved
+        - cancelled
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/market.Response'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: List markets
+      tags:
+      - markets
+  /markets/{marketID}:
+    get:
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/market.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Get a market
+      tags:
+      - markets
+  /markets/{marketID}/history:
+    get:
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/market.HistoryPointResponse'
+                  type: array
+              type: object
+      summary: Probability history
+      tags:
+      - markets
+  /markets/{marketID}/positions:
+    get:
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/market.PositionResponse'
+                  type: array
+              type: object
+      summary: Positions in a market
+      tags:
+      - markets
+  /markets/{marketID}/wagers:
+    get:
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/market.WagerResponse'
+                  type: array
+              type: object
+      summary: Recent bets
+      tags:
+      - markets
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: market id
+        in: path
+        name: marketID
+        required: true
+        type: integer
+      - description: UUID unique per bet
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: the bet
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/market.PlaceWagerBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: replayed request
+          schema:
+            $ref: '#/definitions/market.PlaceWagerResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/market.PlaceWagerResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Place a bet
+      tags:
+      - markets
+  /me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Current user
+      tags:
+      - me
+  /me/ledger:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/user.LedgerEntryResponse'
+                  type: array
+              type: object
+      summary: My transactions
+      tags:
+      - me
+  /me/market-requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/request.Response'
+                  type: array
+              type: object
+      summary: My suggestions
+      tags:
+      - me
+  /me/positions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/market.PortfolioPositionResponse'
+                  type: array
+              type: object
+      summary: My positions
+      tags:
+      - me
+swagger: "2.0"
+tags:
+- description: Browse markets and place bets
+  name: markets
+- description: Suggest new markets
+  name: market-requests
+- description: The logged in user
+  name: me
+- description: Review suggestions, resolve and cancel markets
+  name: admin

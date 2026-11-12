@@ -1,0 +1,37 @@
+groups:
+  - name: narfy-backend
+    rules:
+      - alert: NarfyBackendDown
+        expr: up{job="narfy-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: narfy-market backend is not reachable
+
+      - alert: NarfyHighErrorRate
+        expr: |
+          sum(rate(narfy_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(narfy_http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 5% of API requests fail with 5xx
+
+      - alert: NarfySlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(narfy_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 API latency above 1s
+
+      - alert: NarfyDatabasePoolExhausted
+        expr: narfy_db_pool_acquired_connections / narfy_db_pool_max_connections > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Database connection pool is almost exhausted

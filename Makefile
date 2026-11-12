@@ -1,0 +1,33 @@
+SWAG_VERSION := v1.16.6
+
+.PHONY: up down generate lint test backend website
+
+## up: start the whole stack (app on :3000, grafana on :3001)
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+## generate: regenerate sqlc queries and the OpenAPI spec
+generate:
+	sqlc generate
+	go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) fmt
+	go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) init -g cmd/narfy/main.go -o internal/server/openapi --parseInternal --outputTypes go,json,yaml
+
+lint:
+	golangci-lint run ./...
+	cd website && npm run lint && npm run format:check && npm run typecheck
+
+test:
+	go test ./...
+	cd website && npm test
+
+## backend: run the API natively with dev login, data in ./narfy.db
+backend:
+	DATABASE_PATH=narfy.db DEV_LOGIN_ENABLED=true LOG_FORMAT=text \
+		PUBLIC_URL=http://localhost:5173 go run ./cmd/narfy
+
+## website: vite dev server with hot reload, proxies /api to :8080
+website:
+	cd website && npm run dev

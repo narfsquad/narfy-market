@@ -1,1 +1,171 @@
 # narfy-market
+
+The prediction market of the **Narfsquad ebacklash international giming e.V.**
+Log in with Discord, get **Copium** (the house currency), and bet on what the
+new year brings.
+
+- **Yes / No markets** – pari-mutuel: the winning side splits the whole pool by stake.
+- **Guess-the-number markets** – everybody locks in a guess. The pool is split by
+  `stake × 0.5^(|guess − result| / tolerance)`, so the closer you are, the more you get.
+- Bets can be **topped up but never withdrawn**.
+- Anyone can **suggest** a market, admins review, edit, approve or reject it, and
+  **resolve** ("auflösen") or cancel it, which pays out or refunds atomically.
+
+```
+narfy-market/
+├── cmd/narfy/            entrypoint: config, wiring, graceful shutdown
+├── internal/
+│   ├── market/           markets, bets and settlement (handler, DTOs, service, tests)
+│   ├── request/          suggested markets and their admin review
+│   ├── auth/             Discord login, sessions, RequireUser/RequireAdmin middleware
+│   ├── user/             me, ledger, leaderboard, Copium grants
+│   ├── store/            SQLite: migrations, SQL queries, sqlc generated code, transactions
+│   ├── httpx/            JSON decoding + validation, problem+json errors
+│   ├── server/           router, global middleware, health checks, generated OpenAPI spec
+│   ├── domain/           shared business errors and enum types
+│   ├── discord/          Discord OAuth2 client
+│   ├── metrics/          Prometheus metrics
+│   └── config/           env based configuration
+├── pkg/payout/           reusable, dependency free pari-mutuel math
+├── website/              React 19 + Vite + Tailwind + TanStack Query + three.js
+├── monitoring/           Prometheus config, alert rules, Grafana dashboard
+├── deploy/               production compose file
+└── .github/              CI, release and PR title workflows
+```
+
+### How the backend packages depend on each other
+
+The Go code is organised by feature: everything about markets lives in
+`internal/market`, from the HTTP handler to the service and its tests. Imports
+only ever point "down", so import cycles cannot happen:
+
+```
+cmd/narfy ──► server ──► market, request, user, auth
+                          │  request ──► market      (approving creates a market)
+                          │  all features ──► auth   (current user, middleware)
+                          ▼
+                httpx, store, domain, metrics
+```
+
+- Features never import each other sideways, except the one-way edges above.
+- A feature that needs another feature's *data* uses `store` directly: there is
+  one store with all queries, not a repository per service.
+- If two features ever need each other's *logic*, that logic moves down into a
+  shared package instead of creating a cycle (Go refuses to compile cycles anyway).
+
+## Quick start
+
+Needs Docker.
+
+```bash
+docker compose up --build
+```
+
+| What        | URL                                         |
+| ----------- | ------------------------------------------- |
+| App         | http://localhost:3000 (dev login enabled)   |
+| API docs    | http://localhost:3000/api/docs/index.html   |
+| Grafana     | http://localhost:3001 (admin / admin)       |
+| Prometheus  | http://localhost:9090                       |
+| Metrics     | `backend:9091/metrics` (internal only)      |
+
+The landing page shows a **dev login** form while `DEV_LOGIN_ENABLED=true`.
+Tick "admin" to see the admin area.
+
+### Hot reload development
+
+```bash
+make backend     # go run with dev login on :8080, data in ./narfy.db
+make website     # vite on :5173, proxies /api to :8080
+```
+
+### Discord login
+
+1. Create an application at <https://discord.com/developers/applications>.
+2. Under OAuth2 add the redirect `<PUBLIC_URL>/api/v1/auth/discord/callback`
+   (e.g. `http://localhost:3000/api/v1/auth/discord/callback`).
+3. `cp .env.example .env` and fill in `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`
+   and your own Discord user id in `ADMIN_DISCORD_IDS`.
+
+## Backend
+
+Go, [chi](https://github.com/go-chi/chi), SQLite via the pure Go [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) driver (no cgo),
+[sqlc](https://sqlc.dev), [goose](https://github.com/pressly/goose),
+[validator](https://github.com/go-playground/validator), [swag](https://github.com/swaggo/swag).
+
+- **SQLite.** The whole database is one file (`DATABASE_PATH`, `/data/narfy.db` in
+  Docker). WAL mode, foreign keys and a busy timeout are set on every connection.
+  Back up the `app-data` volume, or stream it with [Litestream](https://litestream.io).
+- **SQL first.** Queries live in `internal/store/queries/*.sql`, sqlc generates
+  type safe Go next to them in `internal/store`. No ORM.
+- **Layers.** Handlers decode + validate DTOs and map to services. Services own
+  business rules and transactions and return `domain.Error`s. The API layer maps
+  those to [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.
+- **Auth.** Discord OAuth2 (state cookie against CSRF) → opaque session token in
+  an `HttpOnly`, `SameSite=Lax` cookie. Only the SHA-256 of the token is stored.
+- **API docs.** Generated from handler annotations, served at `/api/docs/`.
+  `make generate` refreshes both sqlc and swagger output, CI fails if it is stale.
+
+### How money stays safe
+
+| Concern                       | Mechanism                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| Never negative balances       | `CHECK (balance >= 0)` and a conditional `UPDATE … WHERE balance >= amount`                 |
+| Double submits / retries      | `Idempotency-Key` header, `UNIQUE (user_id, idempotency_key)` on wagers                     |
+| Betting while resolving       | every write transaction starts with `BEGIN IMMEDIATE`, so transactions are fully serialized |
+| Changing a numeric guess      | upsert only matches when the guess is identical (`IS NOT DISTINCT FROM`)                    |
+| Rounding losing/creating coins| `pkg/payout` uses exact rationals + largest remainder; payouts always sum to the pool       |
+| Auditability                  | append-only `wagers` and `ledger_entries` (every balance change with `balance_after`)       |
+
+### Tests
+
+```bash
+make test
+```
+
+Service tests run against a real SQLite database (a fresh file per test, nothing to set up),
+including a concurrency test that fires 25 parallel bets at a 1000 Copium balance.
+
+### Metrics
+
+`narfy_http_requests_total`, `narfy_http_request_duration_seconds`,
+`narfy_wagers_placed_total`, `narfy_copium_wagered_total`, `narfy_copium_paid_out_total`,
+`narfy_markets_settled_total`, `narfy_logins_total`, `narfy_db_pool_*`, `narfy_build_info`
+plus Go runtime metrics. Grafana ships with a provisioned overview dashboard,
+Prometheus with alert rules (`monitoring/alerts.yml`).
+
+## Website
+
+React 19, TypeScript (strict), Vite, Tailwind CSS 4, TanStack Query, React Router,
+Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/usage/linter)
+(type aware, React hooks rules), formatting with [oxfmt](https://oxc.rs/docs/guide/usage/formatter)
+(including Tailwind class sorting).
+
+- Landing page with a 3D Copium coin (lazy loaded, so three.js only ships when needed).
+- A coin fountain rains down after every successful bet (respects `prefers-reduced-motion`).
+- Odds chart over time for yes/no markets, stake weighted guess histogram with
+  crowd estimate for numeric markets, payout preview before you bet.
+
+## CI/CD
+
+- **CI** (`ci.yml`): path filters run only the backend or website jobs that are
+  affected. Backend: golangci-lint, generated-code drift check, tests with race
+  detector. Website: oxfmt, oxlint (type aware), tsc, vitest, build. Docker
+  images are built on PRs and pushed to GHCR on `master` (`:master`, `:sha-…`).
+  `CI OK` is the single required status check for branch protection.
+- **Release** (`release.yml`): runs only after CI succeeded on `master`.
+  [release-please](https://github.com/googleapis/release-please) keeps a release PR
+  with the changelog up to date. Merging it tags `vX.Y.Z`, publishes semver images
+  (with SBOM + provenance) and deploys via SSH if the `production` environment is configured.
+- **PR titles** must follow [Conventional Commits](https://www.conventionalcommits.org)
+  (`feat(website): …`), since squash merges feed the changelog.
+- **Renovate** groups and automerges safe updates, including the tool versions in CI.
+
+### Repository setup checklist
+
+1. Branch protection on `master`: require PRs, squash merge only, required check `CI OK`.
+2. Install the [Renovate app](https://github.com/apps/renovate).
+3. Optional: `RELEASE_PLEASE_TOKEN` secret (PAT / app token) so release PRs trigger CI.
+4. Optional deploy: environment `production` with secret `DEPLOY_SSH_KEY` and
+   variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, `PUBLIC_URL`. On the host,
+   put the secrets from `deploy/docker-compose.prod.yml` into `deploy/.env`.

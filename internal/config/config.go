@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -26,6 +27,9 @@ type Config struct {
 
 	DiscordClientID     string `env:"DISCORD_CLIENT_ID"`
 	DiscordClientSecret string `env:"DISCORD_CLIENT_SECRET"`
+	// DiscordGuildID restricts logins to members of this Discord server.
+	// Empty lets every Discord user in.
+	DiscordGuildID string `env:"DISCORD_GUILD_ID"`
 	// AdminDiscordIDs are promoted to admin on their next login.
 	AdminDiscordIDs []string `env:"ADMIN_DISCORD_IDS" envSeparator:","`
 
@@ -45,6 +49,9 @@ func Load() (Config, error) {
 	}
 	if cfg.DiscordClientID == "" && !cfg.DevLoginEnabled {
 		return Config{}, errors.New("DISCORD_CLIENT_ID is required unless DEV_LOGIN_ENABLED is set")
+	}
+	if strings.Trim(cfg.DiscordGuildID, "0123456789") != "" {
+		return Config{}, errors.New("DISCORD_GUILD_ID must be a numeric Discord server id")
 	}
 	if cfg.StartingBalance < 0 {
 		return Config{}, errors.New("STARTING_BALANCE must not be negative")

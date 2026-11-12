@@ -73,7 +73,7 @@ func run() error {
 
 	st := store.NewStore(db)
 	m := metrics.New(version, db)
-	discordClient := discord.NewClient(cfg.DiscordClientID, cfg.DiscordClientSecret, cfg.DiscordRedirectURL())
+	discordClient := discord.NewClient(cfg.DiscordClientID, cfg.DiscordClientSecret, cfg.DiscordRedirectURL(), cfg.DiscordGuildID)
 
 	authService := auth.NewService(st, discordClient, m, auth.Config{
 		AdminDiscordIDs: cfg.AdminDiscordIDs,
@@ -110,6 +110,9 @@ func run() error {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
+	if cfg.DiscordClientID != "" && cfg.DiscordGuildID == "" {
+		slog.Warn("DISCORD_GUILD_ID is not set - every Discord user can log in")
+	}
 	if cfg.DevLoginEnabled {
 		slog.Warn("DEV LOGIN IS ENABLED - anyone can log in as anyone. Never use this in production.")
 	}

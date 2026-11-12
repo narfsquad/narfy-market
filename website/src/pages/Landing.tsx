@@ -12,6 +12,7 @@ const loginErrors: Record<string, string> = {
   denied: 'Discord login was cancelled.',
   invalid_state: 'Login expired, please try again.',
   failed: 'Discord login failed, please try again.',
+  not_member: 'Only members of the Narfsquad Discord can join. Ask someone for an invite.',
 }
 
 function DiscordIcon() {

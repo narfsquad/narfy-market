@@ -4,19 +4,24 @@ package discord
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
 	"golang.org/x/oauth2"
 )
 
+const apiURL = "https://discord.com/api/v10"
+
 var endpoint = oauth2.Endpoint{ //nolint:gosec // public OAuth URLs, not credentials
 	AuthURL:   "https://discord.com/oauth2/authorize",
-	TokenURL:  "https://discord.com/api/oauth2/token",
+	TokenURL:  apiURL + "/oauth2/token",
 	AuthStyle: oauth2.AuthStyleInParams,
 }
 
-const userURL = "https://discord.com/api/v10/users/@me"
+// ErrNotMember means the user is not on the Discord server the login is
+// restricted to.
+var ErrNotMember = errors.New("discord: user is not a member of the required server")
 
 // User is the subset of the Discord user object we care about.
 type User struct {
@@ -24,10 +29,17 @@ type User struct {
 	Username   string  `json:"username"`
 	GlobalName *string `json:"global_name"`
 	Avatar     *string `json:"avatar"`
+	// Nick is the nickname on the required server, if the login is
+	// restricted to one and the user set a nickname there.
+	Nick *string `json:"-"`
 }
 
-// DisplayName prefers the global display name over the unique username.
+// DisplayName prefers the server nickname, then the global display name and
+// finally the unique username.
 func (u User) DisplayName() string {
+	if u.Nick != nil && *u.Nick != "" {
+		return *u.Nick
+	}
 	if u.GlobalName != nil && *u.GlobalName != "" {
 		return *u.GlobalName
 	}
@@ -43,18 +55,34 @@ func (u User) AvatarURL() *string {
 	return &url
 }
 
-type Client struct {
-	oauth *oauth2.Config
+type member struct {
+	Nick *string `json:"nick"`
 }
 
-func NewClient(clientID, clientSecret, redirectURL string) *Client {
-	return &Client{oauth: &oauth2.Config{
-		ClientID:     clientID,
-		ClientSecret: clientSecret,
-		RedirectURL:  redirectURL,
-		Scopes:       []string{"identify"},
-		Endpoint:     endpoint,
-	}}
+type Client struct {
+	oauth *oauth2.Config
+	// guildID restricts logins to members of this server. Empty allows
+	// every Discord user.
+	guildID string
+	apiURL  string
+}
+
+func NewClient(clientID, clientSecret, redirectURL, guildID string) *Client {
+	scopes := []string{"identify"}
+	if guildID != "" {
+		scopes = append(scopes, "guilds.members.read")
+	}
+	return &Client{
+		oauth: &oauth2.Config{
+			ClientID:     clientID,
+			ClientSecret: clientSecret,
+			RedirectURL:  redirectURL,
+			Scopes:       scopes,
+			Endpoint:     endpoint,
+		},
+		guildID: guildID,
+		apiURL:  apiURL,
+	}
 }
 
 // AuthCodeURL is where the browser is sent to grant access.
@@ -63,28 +91,52 @@ func (c *Client) AuthCodeURL(state string) string {
 }
 
 // Exchange trades the authorization code for a token and fetches the user.
+// When the login is restricted to a server it also verifies the membership
+// and returns ErrNotMember for outsiders.
 func (c *Client) Exchange(ctx context.Context, code string) (User, error) {
 	token, err := c.oauth.Exchange(ctx, code)
 	if err != nil {
 		return User{}, fmt.Errorf("exchange code: %w", err)
 	}
+	client := c.oauth.Client(ctx, token)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, userURL, http.NoBody)
-	if err != nil {
-		return User{}, fmt.Errorf("build user request: %w", err)
-	}
-	resp, err := c.oauth.Client(ctx, token).Do(req)
-	if err != nil {
+	var user User
+	if _, err := c.get(ctx, client, "/users/@me", &user); err != nil {
 		return User{}, fmt.Errorf("fetch user: %w", err)
+	}
+	if c.guildID == "" {
+		return user, nil
+	}
+
+	var m member
+	status, err := c.get(ctx, client, "/users/@me/guilds/"+c.guildID+"/member", &m)
+	if status == http.StatusNotFound {
+		return User{}, ErrNotMember
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("fetch server membership: %w", err)
+	}
+	user.Nick = m.Nick
+	return user, nil
+}
+
+// get fetches a Discord API resource into out and reports the HTTP status.
+func (c *Client) get(ctx context.Context, client *http.Client, path string, out any) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.apiURL+path, http.NoBody)
+	if err != nil {
+		return 0, fmt.Errorf("build request: %w", err)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return User{}, fmt.Errorf("fetch user: unexpected status %d", resp.StatusCode)
+		return resp.StatusCode, fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
-	var user User
-	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
-		return User{}, fmt.Errorf("decode user: %w", err)
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return resp.StatusCode, fmt.Errorf("decode response: %w", err)
 	}
-	return user, nil
+	return resp.StatusCode, nil
 }

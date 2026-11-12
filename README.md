@@ -86,6 +86,12 @@ make website     # vite on :5173, proxies /api to :8080
    (e.g. `http://localhost:3000/api/v1/auth/discord/callback`).
 3. `cp .env.example .env` and fill in `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`
    and your own Discord user id in `ADMIN_DISCORD_IDS`.
+4. Set `DISCORD_GUILD_ID` to the id of the Narfsquad server (Discord developer
+   mode on, right click the server, "Copy Server ID"). Only its members can log
+   in, everyone else is sent back with a "members only" message. The login
+   then also asks for the `guilds.members.read` permission, and names in the app
+   use the server nickname. Membership is checked at login, a session stays
+   valid for `SESSION_TTL` (30 days) even if someone leaves the server.
 
 ## Backend
 

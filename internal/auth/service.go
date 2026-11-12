@@ -56,6 +56,9 @@ func (s *Service) DiscordLoginURL(state string) string {
 // and issues a session.
 func (s *Service) LoginWithDiscord(ctx context.Context, code string) (Session, error) {
 	profile, err := s.discord.Exchange(ctx, code)
+	if errors.Is(err, discord.ErrNotMember) {
+		return Session{}, domain.ErrNotGuildMember
+	}
 	if err != nil {
 		return Session{}, fmt.Errorf("discord login: %w", err)
 	}

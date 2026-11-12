@@ -37,6 +37,7 @@ func Invalid(code, message string) *Error {
 var (
 	ErrUnauthenticated = &Error{Kind: KindUnauthenticated, Code: "unauthenticated", Message: "you need to log in first"}
 	ErrForbidden       = &Error{Kind: KindForbidden, Code: "forbidden", Message: "only admins can do that"}
+	ErrNotGuildMember  = &Error{Kind: KindForbidden, Code: "not_guild_member", Message: "only members of the Narfsquad Discord can log in"}
 
 	ErrUserNotFound    = &Error{Kind: KindNotFound, Code: "user_not_found", Message: "user does not exist"}
 	ErrMarketNotFound  = &Error{Kind: KindNotFound, Code: "market_not_found", Message: "market does not exist"}

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/httpx"
 )
 
@@ -118,6 +120,10 @@ func (h *Handler) discordCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	session, err := h.service.LoginWithDiscord(r.Context(), code)
+	if errors.Is(err, domain.ErrNotGuildMember) {
+		h.redirectToWebsite(w, r, "/?login=not_member")
+		return
+	}
 	if err != nil {
 		slog.ErrorContext(r.Context(), "discord login failed", "error", err)
 		h.redirectToWebsite(w, r, "/?login=failed")

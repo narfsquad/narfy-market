@@ -1,20 +1,22 @@
 # Local development stack.
 #
-#   docker compose up --build
+#   make up   (or from the repo root:
+#              docker compose -f dev/docker-compose.yml --env-file .env up --build)
 #
 #   App         http://localhost:3000   (dev login enabled)
 #   API docs    http://localhost:3000/api/docs/index.html
 #   Grafana     http://localhost:3001   (admin / admin)
 #   Prometheus  http://localhost:9090
 #
-# Copy .env.example to .env to configure Discord login.
+# Copy .env.example to .env (repo root) to configure Discord login.
 
 name: narfy-market
 
 services:
   backend:
     build:
-      context: .
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
       args:
         VERSION: dev
     environment:
@@ -32,7 +34,9 @@ services:
       - "8080:8080"
 
   website:
-    build: ./website
+    build:
+      context: ../website
+      dockerfile: ../deploy/website.Dockerfile
     environment:
       BACKEND_URL: http://backend:8080
     ports:
@@ -46,8 +50,8 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=15d
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     ports:
       - "9090:9090"
@@ -60,8 +64,8 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
     volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
       - "3001:3000"

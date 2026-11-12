@@ -43,11 +43,11 @@ jobs:
               - 'go.sum'
               - 'sqlc.yaml'
               - '.golangci.yml'
-              - 'Dockerfile'
-              - '.dockerignore'
+              - 'deploy/backend.Dockerfile*'
               - '.github/workflows/ci.yml'
             website:
               - 'website/**'
+              - 'deploy/website.Dockerfile*'
               - '.github/workflows/ci.yml'
 
   # ---------------------------------------------------------------- backend --
@@ -151,8 +151,10 @@ jobs:
         include:
           - component: backend
             context: .
+            file: deploy/backend.Dockerfile
           - component: website
             context: website
+            file: deploy/website.Dockerfile
     steps:
       - name: Skip unchanged component
         id: gate
@@ -180,6 +182,7 @@ jobs:
         if: steps.gate.outputs.build == 'true'
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

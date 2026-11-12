@@ -1,13 +1,16 @@
 SWAG_VERSION := v1.16.6
+# The dev stack lives in dev/. Pass the root .env explicitly (if present),
+# compose would otherwise look for it next to the compose file.
+COMPOSE := docker compose -f dev/docker-compose.yml $(if $(wildcard .env),--env-file .env)
 
 .PHONY: up down generate lint test backend website
 
 ## up: start the whole stack (app on :3000, grafana on :3001)
 up:
-	docker compose up --build -d
+	$(COMPOSE) up --build -d
 
 down:
-	docker compose down
+	$(COMPOSE) down
 
 ## generate: regenerate sqlc queries and the OpenAPI spec
 generate:

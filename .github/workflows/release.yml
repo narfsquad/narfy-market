@@ -1,12 +1,12 @@
 name: Release
 
-# Runs only after CI succeeded on master, so nothing untested is released or
+# Runs only after CI succeeded on main, so nothing untested is released or
 # deployed. release-please maintains a release PR with the changelog; merging
 # that PR creates the tag, the versioned images and the deployment.
 on:
   workflow_run:
     workflows: [CI]
-    branches: [master]
+    branches: [main]
     types: [completed]
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
           # A PAT or GitHub App token lets the release PR trigger CI runs,
           # PRs opened with the default GITHUB_TOKEN do not.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
-          target-branch: master
+          target-branch: main
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 

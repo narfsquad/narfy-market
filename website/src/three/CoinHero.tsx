@@ -78,7 +78,7 @@ export default function CoinHero() {
       <pointLight position={[-4, -2, 3]} intensity={30} color="#8b5cf6" />
       <HeroCoin />
       <OrbitingCoins />
-      <Sparkles count={60} scale={[8, 5, 4]} size={2.5} speed={0.4} color="#c6ff3d" opacity={0.6} />
+      <Sparkles count={60} scale={[8, 5, 4]} size={2.5} speed={0.4} color="#ffd166" opacity={0.6} />
     </Canvas>
   )
 }

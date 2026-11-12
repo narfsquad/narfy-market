@@ -1,6 +1,6 @@
 // Mirrors the DTOs of the Go API (see backend/docs/swagger.yaml).
 
-export type MarketKind = 'binary' | 'numeric'
+export type MarketKind = 'binary' | 'numeric' | 'choice'
 export type MarketStatus = 'open' | 'closed' | 'resolved' | 'cancelled'
 export type Side = 'yes' | 'no'
 export type RequestStatus = 'pending' | 'approved' | 'rejected'
@@ -31,6 +31,14 @@ export interface Pool {
   participants: number
 }
 
+/** One answer of a multiple choice market. */
+export interface MarketOption {
+  id: number
+  label: string
+  pool: number
+  probability: number
+}
+
 export interface Market {
   id: number
   kind: MarketKind
@@ -42,10 +50,13 @@ export interface Market {
   closesAt: string
   resolvedOutcome: Side | null
   resolvedValue: number | null
+  resolvedOptionId: number | null
   resolutionNote: string | null
   resolvedAt: string | null
   createdAt: string
   pool: Pool
+  /** Answers of a choice market in display order, empty for other kinds. */
+  options: MarketOption[]
 }
 
 export interface Position {
@@ -54,6 +65,8 @@ export interface Position {
   avatarUrl: string | null
   side: Side | null
   guess: number | null
+  optionId: number | null
+  optionLabel: string | null
   stake: number
   payout: number | null
 }
@@ -67,10 +80,13 @@ export interface PortfolioPosition {
   unit: string | null
   side: Side | null
   guess: number | null
+  optionId: number | null
+  optionLabel: string | null
   stake: number
   payout: number | null
   resolvedOutcome: Side | null
   resolvedValue: number | null
+  resolvedOptionId: number | null
 }
 
 export interface Wager {
@@ -80,6 +96,8 @@ export interface Wager {
   avatarUrl: string | null
   side: Side | null
   guess: number | null
+  optionId: number | null
+  optionLabel: string | null
   amount: number
   createdAt: string
 }
@@ -88,6 +106,8 @@ export interface HistoryPoint {
   t: string
   yesProbability: number
   totalPool: number
+  /** Option id → implied probability, choice markets only. */
+  options?: Record<string, number>
 }
 
 export interface LeaderboardEntry {
@@ -118,6 +138,7 @@ export interface MarketRequest {
   description: string
   unit: string | null
   tolerance: number | null
+  options: string[]
   closesAt: string | null
   requestedBy: number
   requesterName: string
@@ -150,5 +171,6 @@ export interface MarketDraft {
   description: string
   unit?: string
   tolerance?: number
+  options?: string[]
   closesAt?: string
 }

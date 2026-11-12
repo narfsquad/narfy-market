@@ -1,6 +1,6 @@
 -- name: CreateMarketRequest :one
-INSERT INTO market_requests (requested_by, kind, title, description, unit, tolerance, closes_at)
-VALUES (@requested_by, @kind, @title, @description, @unit, @tolerance, @closes_at)
+INSERT INTO market_requests (requested_by, kind, title, description, options, unit, tolerance, closes_at)
+VALUES (@requested_by, @kind, @title, @description, @options, @unit, @tolerance, @closes_at)
 RETURNING *;
 
 -- name: GetMarketRequest :one
@@ -25,6 +25,7 @@ UPDATE market_requests
 SET kind        = coalesce(CAST(sqlc.narg(kind) AS TEXT), kind),
     title       = coalesce(sqlc.narg(title), title),
     description = coalesce(sqlc.narg(description), description),
+    options     = coalesce(sqlc.narg(options), options),
     unit        = coalesce(sqlc.narg(unit), unit),
     tolerance   = coalesce(sqlc.narg(tolerance), tolerance),
     closes_at   = coalesce(sqlc.narg(closes_at), closes_at),

@@ -3,6 +3,7 @@ package market
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -22,6 +23,7 @@ type SuggestionDraft struct {
 	Description string
 	Unit        *string
 	Tolerance   *float64
+	Options     []string
 	ClosesAt    *time.Time
 }
 
@@ -32,16 +34,22 @@ type SuggestionPatch struct {
 	Description *string
 	Unit        *string
 	Tolerance   *float64
-	ClosesAt    *time.Time
+	// Options replaces all answers when not nil.
+	Options  []string
+	ClosesAt *time.Time
 }
 
 func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDraft) (store.MarketRequest, error) {
 	if !draft.Kind.Valid() {
-		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary or numeric")
+		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	// Tolerance is optional for suggestions, admins can fill it in on review.
-	if draft.Kind == domain.MarketKindBinary && draft.Tolerance != nil {
-		return store.MarketRequest{}, domain.Invalid("tolerance_not_allowed", "yes/no markets do not have a tolerance")
+	if draft.Kind != domain.MarketKindNumeric && draft.Tolerance != nil {
+		return store.MarketRequest{}, domain.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
+	}
+	options, err := encodeOptions(draft.Kind, draft.Options)
+	if err != nil {
+		return store.MarketRequest{}, err
 	}
 	if draft.ClosesAt != nil {
 		utc := draft.ClosesAt.UTC()
@@ -52,10 +60,35 @@ func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDra
 		Kind:        draft.Kind,
 		Title:       strings.TrimSpace(draft.Title),
 		Description: strings.TrimSpace(draft.Description),
+		Options:     options,
 		Unit:        draft.Unit,
 		Tolerance:   draft.Tolerance,
 		ClosesAt:    draft.ClosesAt,
 	})
+}
+
+// encodeOptions validates the answers of a choice suggestion and stores them
+// as a JSON array.
+func encodeOptions(kind domain.MarketKind, options []string) (*string, error) {
+	normalized, err := normalizeOptions(kind, options)
+	if err != nil || normalized == nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(normalized)
+	if err != nil {
+		return nil, fmt.Errorf("encode options: %w", err)
+	}
+	encoded := string(raw)
+	return &encoded, nil
+}
+
+// DecodeOptions reads the JSON answers of a suggestion.
+func DecodeOptions(raw *string) []string {
+	options := []string{}
+	if raw != nil {
+		_ = json.Unmarshal([]byte(*raw), &options)
+	}
+	return options
 }
 
 func (s *Service) MySuggestions(ctx context.Context, userID int64) ([]store.ListUserMarketRequestsRow, error) {
@@ -68,19 +101,33 @@ func (s *Service) Suggestions(ctx context.Context, status *domain.RequestStatus)
 
 func (s *Service) UpdateSuggestion(ctx context.Context, id int64, patch SuggestionPatch) (store.MarketRequest, error) {
 	if patch.Kind != nil && !patch.Kind.Valid() {
-		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary or numeric")
+		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	var updated store.MarketRequest
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
-		if _, err := pendingSuggestion(ctx, q, id); err != nil {
+		request, err := pendingSuggestion(ctx, q, id)
+		if err != nil {
 			return err
 		}
-		var err error
+		var options *string
+		if patch.Options != nil {
+			kind := request.Kind
+			if patch.Kind != nil {
+				kind = *patch.Kind
+			}
+			// Only choice markets keep answers, for other kinds they are ignored.
+			if kind == domain.MarketKindChoice {
+				if options, err = encodeOptions(kind, patch.Options); err != nil {
+					return err
+				}
+			}
+		}
 		updated, err = q.UpdateMarketRequest(ctx, store.UpdateMarketRequestParams{
 			ID:          id,
 			Kind:        (*string)(patch.Kind),
 			Title:       patch.Title,
 			Description: patch.Description,
+			Options:     options,
 			Unit:        patch.Unit,
 			Tolerance:   patch.Tolerance,
 			ClosesAt:    patch.ClosesAt,
@@ -114,20 +161,12 @@ func (s *Service) ApproveSuggestion(ctx context.Context, id, reviewerID int64, c
 			Tolerance:   request.Tolerance,
 			ClosesAt:    *closesAt,
 		}
-		if err := s.ValidateDraft(draft); err != nil {
-			return err
+		if request.Kind == domain.MarketKindChoice {
+			draft.Options = DecodeOptions(request.Options)
 		}
-		created, err = q.CreateMarket(ctx, store.CreateMarketParams{
-			Kind:        draft.Kind,
-			Title:       draft.Title,
-			Description: draft.Description,
-			Unit:        draft.Unit,
-			Tolerance:   draft.Tolerance,
-			ClosesAt:    draft.ClosesAt.UTC(),
-			CreatedBy:   &request.RequestedBy,
-		})
+		created, err = s.createMarket(ctx, q, request.RequestedBy, draft)
 		if err != nil {
-			return fmt.Errorf("create market: %w", err)
+			return err
 		}
 
 		_, err = q.ReviewMarketRequest(ctx, store.ReviewMarketRequestParams{

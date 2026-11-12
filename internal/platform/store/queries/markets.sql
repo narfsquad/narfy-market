@@ -40,9 +40,10 @@ RETURNING *;
 
 -- name: ResolveMarket :one
 UPDATE markets
-SET status           = 'resolved',
-    resolved_outcome = @resolved_outcome,
-    resolved_value   = @resolved_value,
+SET status             = 'resolved',
+    resolved_outcome   = @resolved_outcome,
+    resolved_value     = @resolved_value,
+    resolved_option_id = @resolved_option_id,
     resolution_note  = @resolution_note,
     resolved_at      = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now'),
     updated_at       = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
@@ -59,11 +60,32 @@ WHERE id = @id AND status = 'open'
 RETURNING *;
 
 -- name: MarketHistory :many
--- Running pool sizes after every wager, used to draw the odds chart.
+-- Running pool sizes after every wager, used to draw the odds chart. Choice
+-- markets accumulate option_id / amount per option in Go.
 SELECT w.created_at,
+       w.option_id,
+       w.amount,
        CAST(sum(CASE WHEN w.side = 'yes' THEN w.amount ELSE 0 END) OVER running AS INTEGER) AS yes_pool,
        CAST(sum(w.amount) OVER running AS INTEGER)                                         AS total_pool
 FROM wagers w
 WHERE w.market_id = ?
 WINDOW running AS (ORDER BY w.created_at, w.id)
 ORDER BY w.created_at, w.id;
+
+-- name: CreateMarketOption :one
+INSERT INTO market_options (market_id, position, label)
+VALUES (@market_id, @position, @label)
+RETURNING *;
+
+-- name: GetMarketOption :one
+SELECT * FROM market_options WHERE id = ?;
+
+-- name: ListOptionPools :many
+-- Options with their pool, for one market or (market_id NULL) all markets.
+SELECT sqlc.embed(o),
+       CAST(coalesce(sum(p.stake), 0) AS INTEGER) AS pool
+FROM market_options o
+LEFT JOIN positions p ON p.option_id = o.id
+WHERE o.market_id = coalesce(sqlc.narg(market_id), o.market_id)
+GROUP BY o.id
+ORDER BY o.market_id, o.position;

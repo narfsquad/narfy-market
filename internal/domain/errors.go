@@ -41,6 +41,7 @@ var (
 
 	ErrUserNotFound       = &Error{Kind: KindNotFound, Code: "user_not_found", Message: "user does not exist"}
 	ErrMarketNotFound     = &Error{Kind: KindNotFound, Code: "market_not_found", Message: "market does not exist"}
+	ErrOptionNotFound     = &Error{Kind: KindNotFound, Code: "option_not_found", Message: "this answer does not belong to the market"}
 	ErrSuggestionNotFound = &Error{Kind: KindNotFound, Code: "request_not_found", Message: "suggestion does not exist"}
 
 	ErrMarketClosed         = &Error{Kind: KindConflict, Code: "market_closed", Message: "this market no longer accepts bets"}

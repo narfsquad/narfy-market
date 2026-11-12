@@ -1,9 +1,31 @@
 import { clsx } from 'clsx'
+import { Plus, X } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 
 import type { MarketDraft, MarketKind } from '@/api/types'
 
 import { Button, Field, inputClass } from './ui'
+
+const MIN_OPTIONS = 2
+const MAX_OPTIONS = 10
+
+const kinds: { kind: MarketKind; label: string; placeholder: string }[] = [
+  {
+    kind: 'binary',
+    label: 'Yes / No',
+    placeholder: 'Will Jonas finally finish his bachelor thesis?',
+  },
+  {
+    kind: 'choice',
+    label: 'Multiple choice',
+    placeholder: 'Who shows up last to the next LAN party?',
+  },
+  {
+    kind: 'numeric',
+    label: 'Guess a number',
+    placeholder: 'How much will Max pay for lawyers in 2027?',
+  },
+]
 
 /** Converts an ISO timestamp into the value format of datetime-local inputs. */
 function toLocalInput(iso: string | null | undefined) {
@@ -34,6 +56,15 @@ export function MarketForm({
   const [unit, setUnit] = useState(initial?.unit ?? '')
   const [tolerance, setTolerance] = useState(initial?.tolerance?.toString() ?? '')
   const [closesAt, setClosesAt] = useState(toLocalInput(initial?.closesAt))
+  // Answer rows carry an id so React keeps inputs stable when one is removed.
+  const [options, setOptions] = useState<{ id: string; value: string }[]>(() => {
+    const start = initial?.options ?? []
+    const padded = start.length >= MIN_OPTIONS ? start : [...start, '', ''].slice(0, MIN_OPTIONS)
+    return padded.map((value) => ({ id: crypto.randomUUID(), value }))
+  })
+
+  const setOption = (id: string, value: string) =>
+    setOptions((all) => all.map((o) => (o.id === id ? { ...o, value } : o)))
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault()
@@ -41,23 +72,24 @@ export function MarketForm({
     if (closesAt) draft.closesAt = new Date(closesAt).toISOString()
     if (kind === 'numeric' && unit) draft.unit = unit
     if (kind === 'numeric' && tolerance) draft.tolerance = Number(tolerance)
+    if (kind === 'choice') draft.options = options.map((o) => o.value.trim()).filter(Boolean)
     onSubmit(draft)
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-ink-950/60 p-1">
-        {(['binary', 'numeric'] as const).map((k) => (
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink-950/60 p-1">
+        {kinds.map((k) => (
           <button
-            key={k}
+            key={k.kind}
             type="button"
-            onClick={() => setKind(k)}
+            onClick={() => setKind(k.kind)}
             className={clsx(
-              'rounded-lg py-2 text-sm font-semibold focus-ring transition',
-              kind === k ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
+              'rounded-lg px-1 py-2 text-sm font-semibold focus-ring transition',
+              kind === k.kind ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
             )}
           >
-            {k === 'binary' ? 'Yes / No' : 'Guess a number'}
+            {k.label}
           </button>
         ))}
       </div>
@@ -67,11 +99,7 @@ export function MarketForm({
           className={inputClass}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={
-            kind === 'binary'
-              ? 'Will Jonas finally finish his bachelor thesis?'
-              : 'How much will Max pay for lawyers in 2027?'
-          }
+          placeholder={kinds.find((k) => k.kind === kind)?.placeholder}
           minLength={3}
           maxLength={140}
           required
@@ -86,6 +114,52 @@ export function MarketForm({
           maxLength={5000}
         />
       </Field>
+
+      {kind === 'choice' && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium text-zinc-300">
+            Answers{' '}
+            <span className="font-normal text-zinc-500">
+              ({MIN_OPTIONS} to {MAX_OPTIONS}, exactly one wins)
+            </span>
+          </legend>
+          {options.map((option, index) => (
+            <div key={option.id} className="flex gap-2">
+              <input
+                className={inputClass}
+                value={option.value}
+                onChange={(e) => setOption(option.id, e.target.value)}
+                placeholder={`Answer ${index + 1}`}
+                aria-label={`Answer ${index + 1}`}
+                maxLength={80}
+                required={index < MIN_OPTIONS}
+              />
+              {options.length > MIN_OPTIONS && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove answer ${index + 1}`}
+                  onClick={() => setOptions((all) => all.filter((o) => o.id !== option.id))}
+                >
+                  <X className="size-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+          {options.length < MAX_OPTIONS && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-fit"
+              onClick={() => setOptions((all) => [...all, { id: crypto.randomUUID(), value: '' }])}
+            >
+              <Plus className="size-4" /> Add answer
+            </Button>
+          )}
+        </fieldset>
+      )}
 
       {kind === 'numeric' && (
         <div className="grid grid-cols-2 gap-3">

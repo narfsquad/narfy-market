@@ -14,13 +14,13 @@ import (
 )
 
 const addToPosition = `-- name: AddToPosition :one
-INSERT INTO positions (market_id, user_id, side, guess, stake)
-VALUES (?1, ?2, ?3, ?4, ?5)
+INSERT INTO positions (market_id, user_id, side, guess, option_id, stake)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6)
 ON CONFLICT (market_id, user_id, outcome) DO UPDATE
 SET stake      = positions.stake + excluded.stake,
     updated_at = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE positions.guess IS excluded.guess
-RETURNING market_id, user_id, side, outcome, guess, stake, payout, created_at, updated_at
+RETURNING market_id, user_id, side, option_id, outcome, guess, stake, payout, created_at, updated_at
 `
 
 type AddToPositionParams struct {
@@ -28,6 +28,7 @@ type AddToPositionParams struct {
 	UserID   int64
 	Side     *domain.BetSide
 	Guess    *float64
+	OptionID *int64
 	Stake    int64
 }
 
@@ -39,6 +40,7 @@ func (q *Queries) AddToPosition(ctx context.Context, arg AddToPositionParams) (P
 		arg.UserID,
 		arg.Side,
 		arg.Guess,
+		arg.OptionID,
 		arg.Stake,
 	)
 	var i Position
@@ -46,6 +48,7 @@ func (q *Queries) AddToPosition(ctx context.Context, arg AddToPositionParams) (P
 		&i.MarketID,
 		&i.UserID,
 		&i.Side,
+		&i.OptionID,
 		&i.Outcome,
 		&i.Guess,
 		&i.Stake,
@@ -57,9 +60,9 @@ func (q *Queries) AddToPosition(ctx context.Context, arg AddToPositionParams) (P
 }
 
 const createWager = `-- name: CreateWager :one
-INSERT INTO wagers (market_id, user_id, side, guess, amount, idempotency_key)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-RETURNING id, market_id, user_id, side, guess, amount, idempotency_key, created_at
+INSERT INTO wagers (market_id, user_id, side, guess, option_id, amount, idempotency_key)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+RETURNING id, market_id, user_id, side, guess, option_id, amount, idempotency_key, created_at
 `
 
 type CreateWagerParams struct {
@@ -67,6 +70,7 @@ type CreateWagerParams struct {
 	UserID         int64
 	Side           *domain.BetSide
 	Guess          *float64
+	OptionID       *int64
 	Amount         int64
 	IdempotencyKey uuid.UUID
 }
@@ -77,6 +81,7 @@ func (q *Queries) CreateWager(ctx context.Context, arg CreateWagerParams) (Wager
 		arg.UserID,
 		arg.Side,
 		arg.Guess,
+		arg.OptionID,
 		arg.Amount,
 		arg.IdempotencyKey,
 	)
@@ -87,6 +92,7 @@ func (q *Queries) CreateWager(ctx context.Context, arg CreateWagerParams) (Wager
 		&i.UserID,
 		&i.Side,
 		&i.Guess,
+		&i.OptionID,
 		&i.Amount,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
@@ -95,7 +101,7 @@ func (q *Queries) CreateWager(ctx context.Context, arg CreateWagerParams) (Wager
 }
 
 const getWagerByIdempotencyKey = `-- name: GetWagerByIdempotencyKey :one
-SELECT id, market_id, user_id, side, guess, amount, idempotency_key, created_at FROM wagers WHERE user_id = ? AND idempotency_key = ?
+SELECT id, market_id, user_id, side, guess, option_id, amount, idempotency_key, created_at FROM wagers WHERE user_id = ? AND idempotency_key = ?
 `
 
 type GetWagerByIdempotencyKeyParams struct {
@@ -112,6 +118,7 @@ func (q *Queries) GetWagerByIdempotencyKey(ctx context.Context, arg GetWagerById
 		&i.UserID,
 		&i.Side,
 		&i.Guess,
+		&i.OptionID,
 		&i.Amount,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
@@ -120,9 +127,10 @@ func (q *Queries) GetWagerByIdempotencyKey(ctx context.Context, arg GetWagerById
 }
 
 const listMarketPositions = `-- name: ListMarketPositions :many
-SELECT p.market_id, p.user_id, p.side, p.outcome, p.guess, p.stake, p.payout, p.created_at, p.updated_at, u.display_name, u.avatar_url
+SELECT p.market_id, p.user_id, p.side, p.option_id, p.outcome, p.guess, p.stake, p.payout, p.created_at, p.updated_at, u.display_name, u.avatar_url, o.label AS option_label
 FROM positions p
 JOIN users u ON u.id = p.user_id
+LEFT JOIN market_options o ON o.id = p.option_id
 WHERE p.market_id = ?
 ORDER BY p.stake DESC, p.user_id
 `
@@ -131,6 +139,7 @@ type ListMarketPositionsRow struct {
 	Position    Position
 	DisplayName string
 	AvatarUrl   *string
+	OptionLabel *string
 }
 
 func (q *Queries) ListMarketPositions(ctx context.Context, marketID int64) ([]ListMarketPositionsRow, error) {
@@ -146,6 +155,7 @@ func (q *Queries) ListMarketPositions(ctx context.Context, marketID int64) ([]Li
 			&i.Position.MarketID,
 			&i.Position.UserID,
 			&i.Position.Side,
+			&i.Position.OptionID,
 			&i.Position.Outcome,
 			&i.Position.Guess,
 			&i.Position.Stake,
@@ -154,6 +164,7 @@ func (q *Queries) ListMarketPositions(ctx context.Context, marketID int64) ([]Li
 			&i.Position.UpdatedAt,
 			&i.DisplayName,
 			&i.AvatarUrl,
+			&i.OptionLabel,
 		); err != nil {
 			return nil, err
 		}
@@ -169,9 +180,11 @@ func (q *Queries) ListMarketPositions(ctx context.Context, marketID int64) ([]Li
 }
 
 const listRecentWagers = `-- name: ListRecentWagers :many
-SELECT w.id, w.side, w.guess, w.amount, w.created_at, u.id AS user_id, u.display_name, u.avatar_url
+SELECT w.id, w.side, w.guess, w.option_id, o.label AS option_label, w.amount, w.created_at,
+       u.id AS user_id, u.display_name, u.avatar_url
 FROM wagers w
 JOIN users u ON u.id = w.user_id
+LEFT JOIN market_options o ON o.id = w.option_id
 WHERE w.market_id = ?1
 ORDER BY w.created_at DESC, w.id DESC
 LIMIT ?2
@@ -186,6 +199,8 @@ type ListRecentWagersRow struct {
 	ID          int64
 	Side        *domain.BetSide
 	Guess       *float64
+	OptionID    *int64
+	OptionLabel *string
 	Amount      int64
 	CreatedAt   time.Time
 	UserID      int64
@@ -206,6 +221,8 @@ func (q *Queries) ListRecentWagers(ctx context.Context, arg ListRecentWagersPara
 			&i.ID,
 			&i.Side,
 			&i.Guess,
+			&i.OptionID,
+			&i.OptionLabel,
 			&i.Amount,
 			&i.CreatedAt,
 			&i.UserID,
@@ -226,22 +243,26 @@ func (q *Queries) ListRecentWagers(ctx context.Context, arg ListRecentWagersPara
 }
 
 const listUserPositions = `-- name: ListUserPositions :many
-SELECT p.market_id, p.user_id, p.side, p.outcome, p.guess, p.stake, p.payout, p.created_at, p.updated_at, m.title, m.kind, m.status, m.closes_at, m.unit, m.resolved_outcome, m.resolved_value
+SELECT p.market_id, p.user_id, p.side, p.option_id, p.outcome, p.guess, p.stake, p.payout, p.created_at, p.updated_at, m.title, m.kind, m.status, m.closes_at, m.unit, m.resolved_outcome, m.resolved_value,
+       m.resolved_option_id, o.label AS option_label
 FROM positions p
 JOIN markets m ON m.id = p.market_id
+LEFT JOIN market_options o ON o.id = p.option_id
 WHERE p.user_id = ?
 ORDER BY m.status, m.closes_at, p.market_id
 `
 
 type ListUserPositionsRow struct {
-	Position        Position
-	Title           string
-	Kind            domain.MarketKind
-	Status          domain.MarketStatus
-	ClosesAt        time.Time
-	Unit            *string
-	ResolvedOutcome *domain.BetSide
-	ResolvedValue   *float64
+	Position         Position
+	Title            string
+	Kind             domain.MarketKind
+	Status           domain.MarketStatus
+	ClosesAt         time.Time
+	Unit             *string
+	ResolvedOutcome  *domain.BetSide
+	ResolvedValue    *float64
+	ResolvedOptionID *int64
+	OptionLabel      *string
 }
 
 func (q *Queries) ListUserPositions(ctx context.Context, userID int64) ([]ListUserPositionsRow, error) {
@@ -257,6 +278,7 @@ func (q *Queries) ListUserPositions(ctx context.Context, userID int64) ([]ListUs
 			&i.Position.MarketID,
 			&i.Position.UserID,
 			&i.Position.Side,
+			&i.Position.OptionID,
 			&i.Position.Outcome,
 			&i.Position.Guess,
 			&i.Position.Stake,
@@ -270,6 +292,8 @@ func (q *Queries) ListUserPositions(ctx context.Context, userID int64) ([]ListUs
 			&i.Unit,
 			&i.ResolvedOutcome,
 			&i.ResolvedValue,
+			&i.ResolvedOptionID,
+			&i.OptionLabel,
 		); err != nil {
 			return nil, err
 		}

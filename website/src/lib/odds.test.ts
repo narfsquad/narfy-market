@@ -1,6 +1,14 @@
 import type { Pool } from '@/api/types'
 
-import { crowdEstimate, histogram, multiplier, projectedPayout, proximityScore } from './odds'
+import {
+  crowdEstimate,
+  histogram,
+  multiplier,
+  outcomeMultiplier,
+  parimutuelPayout,
+  projectedPayout,
+  proximityScore,
+} from './odds'
 
 const pool = (yes: number, no: number): Pool => ({
   yes,
@@ -68,5 +76,23 @@ describe('histogram', () => {
     )
     expect(buckets).toHaveLength(2)
     expect(buckets.reduce((s, b) => s + b.stake, 0)).toBe(11)
+  })
+})
+
+describe('parimutuelPayout', () => {
+  it('pays the whole pool to the winning answer, split by stake', () => {
+    // Pool of 600, 100 already on this answer, we add 100 to a 200 stake.
+    expect(parimutuelPayout(600, 200, 0, 100)).toBe(Math.floor((700 * 100) / 300))
+  })
+
+  it('takes the whole pool when betting first on an answer', () => {
+    expect(parimutuelPayout(500, 0, 0, 50)).toBe(550)
+  })
+})
+
+describe('outcomeMultiplier', () => {
+  it('is null while nobody bet on the answer', () => {
+    expect(outcomeMultiplier(300, 0)).toBeNull()
+    expect(outcomeMultiplier(300, 100)).toBe(3)
   })
 })

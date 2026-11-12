@@ -5,18 +5,34 @@ import type { Pool, Side } from '@/api/types'
  * afterwards. Pari-mutuel: winners split the whole pool by stake.
  */
 export function projectedPayout(pool: Pool, side: Side, myStakeOnSide: number, amount: number) {
-  const sidePool = (side === 'yes' ? pool.yes : pool.no) + amount
-  const total = pool.total + amount
-  const myStake = myStakeOnSide + amount
+  return parimutuelPayout(pool.total, side === 'yes' ? pool.yes : pool.no, myStakeOnSide, amount)
+}
+
+/**
+ * Projected payout when the outcome with `outcomePool` wins after betting
+ * `amount` more on it. Works for yes/no sides and multiple choice answers.
+ */
+export function parimutuelPayout(
+  total: number,
+  outcomePool: number,
+  myStakeOnOutcome: number,
+  amount: number,
+) {
+  const sidePool = outcomePool + amount
+  const myStake = myStakeOnOutcome + amount
   if (sidePool <= 0) return 0
-  return Math.floor((total * myStake) / sidePool)
+  return Math.floor(((total + amount) * myStake) / sidePool)
 }
 
 /** Payout multiplier for one Copium bet on `side` right now. */
 export function multiplier(pool: Pool, side: Side) {
-  const sidePool = side === 'yes' ? pool.yes : pool.no
-  if (sidePool === 0) return null
-  return pool.total / sidePool
+  return outcomeMultiplier(pool.total, side === 'yes' ? pool.yes : pool.no)
+}
+
+/** Payout multiplier for one Copium on an outcome holding `outcomePool`. */
+export function outcomeMultiplier(total: number, outcomePool: number) {
+  if (outcomePool === 0) return null
+  return total / outcomePool
 }
 
 /** Relative weight of a numeric guess, mirrors pkg/payout.ProximityScore. */

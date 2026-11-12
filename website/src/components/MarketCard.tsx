@@ -1,9 +1,11 @@
-import { Clock, Hash, Trophy, Users } from 'lucide-react'
+import { Clock, Hash, ListChecks, Trophy, Users } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Market } from '@/api/types'
-import { formatRelative, formatValue } from '@/lib/format'
+import { formatRelative } from '@/lib/format'
+import { marketResult } from '@/lib/options'
 
+import { OptionBars } from './OptionBars'
 import { ProbabilityBar } from './ProbabilityBar'
 import { Copium, StatusBadge } from './ui'
 
@@ -16,8 +18,9 @@ export function MarketCard({ market }: { market: Market }) {
       <div className="flex items-start justify-between gap-3">
         <StatusBadge status={market.status} />
         <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
-          {market.kind === 'numeric' ? <Hash className="size-3.5" /> : null}
-          {market.kind === 'numeric' ? 'Guess the number' : 'Yes / No'}
+          {market.kind === 'numeric' && <Hash className="size-3.5" />}
+          {market.kind === 'choice' && <ListChecks className="size-3.5" />}
+          {kindLabels[market.kind]}
         </span>
       </div>
 
@@ -47,12 +50,15 @@ export function MarketCard({ market }: { market: Market }) {
   )
 }
 
+const kindLabels: Record<Market['kind'], string> = {
+  binary: 'Yes / No',
+  numeric: 'Guess the number',
+  choice: 'Multiple choice',
+}
+
 function MarketOutcome({ market }: { market: Market }) {
   if (market.status === 'resolved') {
-    const result =
-      market.kind === 'binary'
-        ? (market.resolvedOutcome ?? '').toUpperCase()
-        : formatValue(market.resolvedValue ?? 0, market.unit)
+    const result = marketResult(market)
     return (
       <div className="flex items-center gap-2 rounded-xl bg-violet/10 px-3 py-2 text-sm">
         <Trophy className="size-4 text-violet-300" />
@@ -62,6 +68,7 @@ function MarketOutcome({ market }: { market: Market }) {
     )
   }
   if (market.kind === 'binary') return <ProbabilityBar probability={market.pool.yesProbability} />
+  if (market.kind === 'choice') return <OptionBars options={market.options} limit={3} />
   return (
     <div className="rounded-xl bg-white/4 px-3 py-2 text-sm text-zinc-400">
       Closest guess wins the most{market.unit ? ` · in ${market.unit}` : ''}

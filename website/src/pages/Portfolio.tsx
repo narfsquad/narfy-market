@@ -45,14 +45,16 @@ export function Portfolio() {
         <div className="divide-y divide-white/5 card">
           {positions?.map((p) => (
             <Link
-              key={`${p.marketId}-${p.side ?? 'guess'}`}
+              key={`${p.marketId}-${p.side ?? p.optionId ?? 'guess'}`}
               to={`/markets/${p.marketId}`}
               className="flex flex-wrap items-center gap-3 px-5 py-3 transition hover:bg-white/3"
             >
               <StatusBadge status={p.marketStatus} />
               <span className="min-w-40 flex-1 truncate font-medium">{p.marketTitle}</span>
               <span className="text-sm text-zinc-400">
-                {p.side ? p.side.toUpperCase() : formatValue(p.guess ?? 0, p.unit)}
+                {p.side
+                  ? p.side.toUpperCase()
+                  : (p.optionLabel ?? formatValue(p.guess ?? 0, p.unit))}
               </span>
               <Copium amount={p.stake} className="text-sm" />
               {p.payout !== null && (

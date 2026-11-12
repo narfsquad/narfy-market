@@ -148,6 +148,7 @@ export interface PlaceWagerInput {
   marketId: number
   side?: Side
   guess?: number
+  optionId?: number
   amount: number
   /** One key per intended bet. Reusing it for a retry never books twice. */
   idempotencyKey: string
@@ -235,8 +236,16 @@ export function useCreateMarket() {
 
 export function useResolveMarket() {
   return useAdminMutation(
-    ({ id, ...body }: { id: number; outcome?: Side; value?: number; note?: string }) =>
-      api<Market>(`/admin/markets/${id}/resolve`, { method: 'POST', body }),
+    ({
+      id,
+      ...body
+    }: {
+      id: number
+      outcome?: Side
+      value?: number
+      optionId?: number
+      note?: string
+    }) => api<Market>(`/admin/markets/${id}/resolve`, { method: 'POST', body }),
   )
 }
 

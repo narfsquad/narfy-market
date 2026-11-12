@@ -8,6 +8,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -16,7 +17,12 @@ import (
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
-const recentWagerLimit = 50
+const (
+	recentWagerLimit = 50
+	minOptions       = 2
+	maxOptions       = 10
+	maxOptionLength  = 80
+)
 
 // Service runs markets: creation, betting and settlement.
 type Service struct {
@@ -37,7 +43,9 @@ type Draft struct {
 	Description string
 	Unit        *string
 	Tolerance   *float64
-	ClosesAt    time.Time
+	// Options are the answers of a choice market, in display order.
+	Options  []string
+	ClosesAt time.Time
 }
 
 type Patch struct {
@@ -53,6 +61,7 @@ type PlaceWagerInput struct {
 	UserID         int64
 	Side           *domain.BetSide
 	Guess          *float64
+	OptionID       *int64
 	Amount         int64
 	IdempotencyKey uuid.UUID
 }
@@ -64,9 +73,10 @@ type WagerResult struct {
 }
 
 type Resolution struct {
-	Outcome *domain.BetSide
-	Value   *float64
-	Note    *string
+	Outcome  *domain.BetSide
+	Value    *float64
+	OptionID *int64
+	Note     *string
 }
 
 func (s *Service) List(ctx context.Context, status *domain.MarketStatus) ([]store.ListMarketsWithStatsRow, error) {
@@ -79,6 +89,20 @@ func (s *Service) Get(ctx context.Context, id int64) (store.GetMarketWithStatsRo
 		return market, domain.ErrMarketNotFound
 	}
 	return market, err
+}
+
+// OptionPools returns the answers of choice markets with their pools, keyed by
+// market. Pass nil to load the options of every market.
+func (s *Service) OptionPools(ctx context.Context, marketID *int64) (map[int64][]store.ListOptionPoolsRow, error) {
+	rows, err := s.store.ListOptionPools(ctx, marketID)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[int64][]store.ListOptionPoolsRow)
+	for _, row := range rows {
+		result[row.MarketOption.MarketID] = append(result[row.MarketOption.MarketID], row)
+	}
+	return result, nil
 }
 
 func (s *Service) History(ctx context.Context, id int64) ([]store.MarketHistoryRow, error) {
@@ -99,10 +123,25 @@ func (s *Service) RecentWagers(ctx context.Context, id int64) ([]store.ListRecen
 }
 
 func (s *Service) Create(ctx context.Context, createdBy int64, draft Draft) (store.Market, error) {
+	var market store.Market
+	err := s.store.InTx(ctx, func(q *store.Queries) error {
+		var err error
+		market, err = s.createMarket(ctx, q, createdBy, draft)
+		return err
+	})
+	return market, err
+}
+
+// createMarket validates the draft and inserts the market with its options.
+func (s *Service) createMarket(ctx context.Context, q *store.Queries, createdBy int64, draft Draft) (store.Market, error) {
 	if err := s.ValidateDraft(draft); err != nil {
 		return store.Market{}, err
 	}
-	return s.store.CreateMarket(ctx, store.CreateMarketParams{
+	options, err := normalizeOptions(draft.Kind, draft.Options)
+	if err != nil {
+		return store.Market{}, err
+	}
+	market, err := q.CreateMarket(ctx, store.CreateMarketParams{
 		Kind:        draft.Kind,
 		Title:       strings.TrimSpace(draft.Title),
 		Description: strings.TrimSpace(draft.Description),
@@ -111,6 +150,18 @@ func (s *Service) Create(ctx context.Context, createdBy int64, draft Draft) (sto
 		ClosesAt:    draft.ClosesAt.UTC(),
 		CreatedBy:   &createdBy,
 	})
+	if err != nil {
+		return store.Market{}, fmt.Errorf("create market: %w", err)
+	}
+	for i, label := range options {
+		_, err := q.CreateMarketOption(ctx, store.CreateMarketOptionParams{
+			MarketID: market.ID, Position: int64(i), Label: label,
+		})
+		if err != nil {
+			return store.Market{}, fmt.Errorf("create option: %w", err)
+		}
+	}
+	return market, nil
 }
 
 func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.Market, error) {
@@ -168,6 +219,11 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 		if err := s.validateWager(market, in); err != nil {
 			return err
 		}
+		if in.OptionID != nil {
+			if err := checkOption(ctx, q, market.ID, *in.OptionID); err != nil {
+				return err
+			}
+		}
 		kind = market.Kind
 
 		balance, err := q.DebitUser(ctx, store.DebitUserParams{ID: in.UserID, Amount: in.Amount})
@@ -183,6 +239,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 			UserID:         in.UserID,
 			Side:           in.Side,
 			Guess:          in.Guess,
+			OptionID:       in.OptionID,
 			Amount:         in.Amount,
 			IdempotencyKey: in.IdempotencyKey,
 		})
@@ -195,6 +252,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 			UserID:   in.UserID,
 			Side:     in.Side,
 			Guess:    in.Guess,
+			OptionID: in.OptionID,
 			Stake:    in.Amount,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
@@ -234,11 +292,19 @@ func (s *Service) validateWager(market store.Market, in PlaceWagerInput) error {
 	if in.Amount <= 0 {
 		return domain.Invalid("invalid_amount", "you have to bet at least 1 Copium")
 	}
-	if market.Kind == domain.MarketKindBinary && (in.Side == nil || in.Guess != nil) {
-		return domain.Invalid("side_required", "pick yes or no for this market")
-	}
-	if market.Kind == domain.MarketKindNumeric && (in.Guess == nil || in.Side != nil) {
-		return domain.Invalid("guess_required", "enter a guess for this market")
+	switch market.Kind {
+	case domain.MarketKindBinary:
+		if in.Side == nil || in.Guess != nil || in.OptionID != nil {
+			return domain.Invalid("side_required", "pick yes or no for this market")
+		}
+	case domain.MarketKindNumeric:
+		if in.Guess == nil || in.Side != nil || in.OptionID != nil {
+			return domain.Invalid("guess_required", "enter a guess for this market")
+		}
+	case domain.MarketKindChoice:
+		if in.OptionID == nil || in.Side != nil || in.Guess != nil {
+			return domain.Invalid("option_required", "pick one of the answers for this market")
+		}
 	}
 	if in.Guess != nil && (math.IsNaN(*in.Guess) || math.IsInf(*in.Guess, 0)) {
 		return domain.Invalid("invalid_guess", "your guess must be a real number")
@@ -249,7 +315,7 @@ func (s *Service) validateWager(market store.Market, in PlaceWagerInput) error {
 // ValidateDraft checks the business rules for a new market.
 func (s *Service) ValidateDraft(draft Draft) error {
 	if !draft.Kind.Valid() {
-		return domain.Invalid("invalid_kind", "kind must be binary or numeric")
+		return domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	if !draft.ClosesAt.After(s.now()) {
 		return domain.Invalid("closes_at_in_past", "closing time must be in the future")
@@ -257,8 +323,54 @@ func (s *Service) ValidateDraft(draft Draft) error {
 	if draft.Kind == domain.MarketKindNumeric && (draft.Tolerance == nil || *draft.Tolerance <= 0) {
 		return domain.Invalid("tolerance_required", "numeric markets need a positive tolerance")
 	}
-	if draft.Kind == domain.MarketKindBinary && draft.Tolerance != nil {
-		return domain.Invalid("tolerance_not_allowed", "yes/no markets do not have a tolerance")
+	if draft.Kind != domain.MarketKindNumeric && draft.Tolerance != nil {
+		return domain.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
+	}
+	if _, err := normalizeOptions(draft.Kind, draft.Options); err != nil {
+		return err
+	}
+	return nil
+}
+
+// normalizeOptions trims the answers of a choice market and checks there are
+// enough of them, none empty and none repeated. Other kinds take no options.
+func normalizeOptions(kind domain.MarketKind, options []string) ([]string, error) {
+	if kind != domain.MarketKindChoice {
+		if len(options) > 0 {
+			return nil, domain.Invalid("options_not_allowed", "only multiple choice markets have answers")
+		}
+		return nil, nil
+	}
+	if len(options) < minOptions || len(options) > maxOptions {
+		return nil, domain.Invalid("invalid_options",
+			fmt.Sprintf("multiple choice markets need %d to %d answers", minOptions, maxOptions))
+	}
+	result := make([]string, len(options))
+	seen := make(map[string]bool, len(options))
+	for i, option := range options {
+		label := strings.TrimSpace(option)
+		if label == "" || utf8.RuneCountInString(label) > maxOptionLength {
+			return nil, domain.Invalid("invalid_options",
+				fmt.Sprintf("answers must be 1 to %d characters long", maxOptionLength))
+		}
+		key := strings.ToLower(label)
+		if seen[key] {
+			return nil, domain.Invalid("duplicate_option", fmt.Sprintf("the answer %q appears twice", label))
+		}
+		seen[key] = true
+		result[i] = label
+	}
+	return result, nil
+}
+
+// checkOption makes sure an option id belongs to the given market.
+func checkOption(ctx context.Context, q *store.Queries, marketID, optionID int64) error {
+	option, err := q.GetMarketOption(ctx, optionID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && option.MarketID != marketID) {
+		return domain.ErrOptionNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("get option: %w", err)
 	}
 	return nil
 }

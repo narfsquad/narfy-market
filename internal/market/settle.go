@@ -12,8 +12,8 @@ import (
 
 // Resolve settles a market and pays out the pool.
 //
-// Binary markets are pari-mutuel: the whole pool goes to the winning side,
-// split proportionally to stake. Numeric markets split the pool by
+// Binary and choice markets are pari-mutuel: the whole pool goes to the
+// winning side / answer, split proportionally to stake. Numeric markets split the pool by
 // stake * proximity, so being close matters as much as betting big.
 // When nobody can be paid (e.g. nobody bet on the winning side) everyone is
 // refunded instead.
@@ -26,6 +26,11 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 		}
 		if err := validateResolution(open, res); err != nil {
 			return err
+		}
+		if res.OptionID != nil {
+			if err := checkOption(ctx, q, id, *res.OptionID); err != nil {
+				return err
+			}
 		}
 
 		positions, err := q.ListMarketPositions(ctx, id)
@@ -53,10 +58,11 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 		}
 
 		market, err = q.ResolveMarket(ctx, store.ResolveMarketParams{
-			ID:              id,
-			ResolvedOutcome: res.Outcome,
-			ResolvedValue:   res.Value,
-			ResolutionNote:  res.Note,
+			ID:               id,
+			ResolvedOutcome:  res.Outcome,
+			ResolvedValue:    res.Value,
+			ResolvedOptionID: res.OptionID,
+			ResolutionNote:   res.Note,
 		})
 		return err
 	})
@@ -133,11 +139,19 @@ func (s *Service) settle(
 }
 
 func validateResolution(market store.Market, res Resolution) error {
-	if market.Kind == domain.MarketKindBinary && (res.Outcome == nil || res.Value != nil) {
-		return domain.Invalid("outcome_required", "resolve yes/no markets with an outcome")
-	}
-	if market.Kind == domain.MarketKindNumeric && (res.Value == nil || res.Outcome != nil) {
-		return domain.Invalid("value_required", "resolve numeric markets with a value")
+	switch market.Kind {
+	case domain.MarketKindBinary:
+		if res.Outcome == nil || res.Value != nil || res.OptionID != nil {
+			return domain.Invalid("outcome_required", "resolve yes/no markets with an outcome")
+		}
+	case domain.MarketKindNumeric:
+		if res.Value == nil || res.Outcome != nil || res.OptionID != nil {
+			return domain.Invalid("value_required", "resolve numeric markets with a value")
+		}
+	case domain.MarketKindChoice:
+		if res.OptionID == nil || res.Outcome != nil || res.Value != nil {
+			return domain.Invalid("option_required", "resolve multiple choice markets with the winning answer")
+		}
 	}
 	if res.Value != nil && (math.IsNaN(*res.Value) || math.IsInf(*res.Value, 0)) {
 		return domain.Invalid("invalid_value", "value must be a real number")
@@ -146,11 +160,17 @@ func validateResolution(market store.Market, res Resolution) error {
 }
 
 func positionWeight(market store.Market, p store.Position, res Resolution) float64 {
-	if market.Kind == domain.MarketKindNumeric {
+	switch market.Kind {
+	case domain.MarketKindNumeric:
 		return float64(p.Stake) * payout.ProximityScore(*p.Guess, *res.Value, *market.Tolerance)
-	}
-	if *p.Side == *res.Outcome {
-		return float64(p.Stake)
+	case domain.MarketKindChoice:
+		if *p.OptionID == *res.OptionID {
+			return float64(p.Stake)
+		}
+	default:
+		if *p.Side == *res.Outcome {
+			return float64(p.Stake)
+		}
 	}
 	return 0
 }

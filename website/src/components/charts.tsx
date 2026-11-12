@@ -4,6 +4,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -11,9 +13,11 @@ import {
   YAxis,
 } from 'recharts'
 
-import type { HistoryPoint, Position } from '@/api/types'
+import type { HistoryPoint, MarketOption, Position } from '@/api/types'
 import { formatDate, formatNumber, formatPercent } from '@/lib/format'
 import { crowdEstimate, histogram } from '@/lib/odds'
+import { optionColor } from '@/lib/options'
+import { evenTicks } from '@/lib/ticks'
 
 const axis = { stroke: '#71717a', fontSize: 11, tickLine: false, axisLine: false } as const
 const tooltipStyle = {
@@ -26,16 +30,39 @@ const tooltipStyle = {
   labelStyle: { color: '#a1a1aa' },
 } as const
 
+const timeTick = (t: number) =>
+  new Date(t).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+/** X axis props for a timeline from `from` to `to` (ms timestamps). */
+function timeAxis(from: number, to: number) {
+  return {
+    ...axis,
+    dataKey: 't',
+    type: 'number',
+    scale: 'time',
+    domain: [from, to],
+    ticks: evenTicks(from, to),
+    tickFormatter: timeTick,
+    minTickGap: 60,
+  } as const
+}
+
 /** Implied YES probability after every bet. */
 export function ProbabilityChart({ points, until }: { points: HistoryPoint[]; until: number }) {
   // Start at 50% so the very first bet is visible as a move, and carry the
   // last value forward to `until` so the line spans the market's lifetime.
   const first = points[0] ? new Date(points[0].t).getTime() : until
   const last = points[points.length - 1]?.yesProbability ?? 0.5
+  const end = Math.max(until, first)
   const data = [
     { t: first, p: 0.5 },
     ...points.map((point) => ({ t: new Date(point.t).getTime(), p: point.yesProbability })),
-    { t: Math.max(until, first), p: last },
+    { t: end, p: last },
   ]
   return (
     <ResponsiveContainer width="100%" height={240}>
@@ -47,22 +74,7 @@ export function ProbabilityChart({ points, until }: { points: HistoryPoint[]; un
           </linearGradient>
         </defs>
         <CartesianGrid stroke="rgb(255 255 255 / 0.05)" vertical={false} />
-        <XAxis
-          dataKey="t"
-          type="number"
-          scale="time"
-          domain={['dataMin', 'dataMax']}
-          {...axis}
-          tickFormatter={(t: number) =>
-            new Date(t).toLocaleString('en-GB', {
-              day: '2-digit',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          }
-          minTickGap={60}
-        />
+        <XAxis {...timeAxis(first, end)} />
         <YAxis
           {...axis}
           domain={[0, 1]}
@@ -86,6 +98,62 @@ export function ProbabilityChart({ points, until }: { points: HistoryPoint[]; un
           isAnimationActive
         />
       </AreaChart>
+    </ResponsiveContainer>
+  )
+}
+
+/** Implied chance of every answer of a choice market after every bet. */
+export function OptionChart({
+  options,
+  points,
+  until,
+}: {
+  options: MarketOption[]
+  points: HistoryPoint[]
+  until: number
+}) {
+  // Every answer starts equally likely; answers nobody bet on yet are at 0%.
+  const start = Object.fromEntries(options.map((o) => [`o${o.id}`, 1 / options.length]))
+  const rows = points.map((point) => ({
+    t: new Date(point.t).getTime(),
+    ...Object.fromEntries(options.map((o) => [`o${o.id}`, point.options?.[o.id] ?? 0])),
+  }))
+  const first = rows[0]?.t ?? until
+  const last = rows[rows.length - 1] ?? start
+  const end = Math.max(until, first)
+  const data = [{ ...start, t: first }, ...rows, { ...last, t: end }]
+  const labels = Object.fromEntries(options.map((o) => [`o${o.id}`, o.label]))
+
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke="rgb(255 255 255 / 0.05)" vertical={false} />
+        <XAxis {...timeAxis(first, end)} />
+        <YAxis
+          {...axis}
+          domain={[0, 1]}
+          tickFormatter={(v: number) => formatPercent(v)}
+          width={48}
+        />
+        <Tooltip
+          {...tooltipStyle}
+          labelFormatter={(t) =>
+            typeof t === 'number' ? formatDate(new Date(t).toISOString()) : ''
+          }
+          formatter={(v, key) => [formatPercent(Number(v)), labels[String(key)] ?? '']}
+        />
+        {options.map((o, index) => (
+          <Line
+            key={o.id}
+            type="stepAfter"
+            dataKey={`o${o.id}`}
+            stroke={optionColor(index)}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive
+          />
+        ))}
+      </LineChart>
     </ResponsiveContainer>
   )
 }

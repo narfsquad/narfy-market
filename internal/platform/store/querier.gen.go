@@ -16,6 +16,7 @@ type Querier interface {
 	CancelMarket(ctx context.Context, arg CancelMarketParams) (Market, error)
 	CreateLedgerEntry(ctx context.Context, arg CreateLedgerEntryParams) error
 	CreateMarket(ctx context.Context, arg CreateMarketParams) (Market, error)
+	CreateMarketOption(ctx context.Context, arg CreateMarketOptionParams) (MarketOption, error)
 	CreateMarketRequest(ctx context.Context, arg CreateMarketRequestParams) (MarketRequest, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
@@ -26,6 +27,7 @@ type Querier interface {
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	GetMarket(ctx context.Context, id int64) (Market, error)
+	GetMarketOption(ctx context.Context, id int64) (MarketOption, error)
 	GetMarketRequest(ctx context.Context, id int64) (MarketRequest, error)
 	GetMarketWithStats(ctx context.Context, id int64) (GetMarketWithStatsRow, error)
 	GetSessionUser(ctx context.Context, arg GetSessionUserParams) (GetSessionUserRow, error)
@@ -36,11 +38,14 @@ type Querier interface {
 	ListMarketPositions(ctx context.Context, marketID int64) ([]ListMarketPositionsRow, error)
 	ListMarketRequests(ctx context.Context, status *string) ([]ListMarketRequestsRow, error)
 	ListMarketsWithStats(ctx context.Context, status *string) ([]ListMarketsWithStatsRow, error)
+	// Options with their pool, for one market or (market_id NULL) all markets.
+	ListOptionPools(ctx context.Context, marketID *int64) ([]ListOptionPoolsRow, error)
 	ListRecentWagers(ctx context.Context, arg ListRecentWagersParams) ([]ListRecentWagersRow, error)
 	ListUserLedger(ctx context.Context, arg ListUserLedgerParams) ([]ListUserLedgerRow, error)
 	ListUserMarketRequests(ctx context.Context, requestedBy int64) ([]ListUserMarketRequestsRow, error)
 	ListUserPositions(ctx context.Context, userID int64) ([]ListUserPositionsRow, error)
-	// Running pool sizes after every wager, used to draw the odds chart.
+	// Running pool sizes after every wager, used to draw the odds chart. Choice
+	// markets accumulate option_id / amount per option in Go.
 	MarketHistory(ctx context.Context, marketID int64) ([]MarketHistoryRow, error)
 	ResolveMarket(ctx context.Context, arg ResolveMarketParams) (Market, error)
 	ReviewMarketRequest(ctx context.Context, arg ReviewMarketRequestParams) (MarketRequest, error)

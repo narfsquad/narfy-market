@@ -11,24 +11,24 @@ export const formatNumber = (n: number) => decimal.format(n)
 export const formatDate = (iso: string) => dateTime.format(new Date(iso))
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['year', 365 * 24 * 3600],
-  ['month', 30 * 24 * 3600],
-  ['week', 7 * 24 * 3600],
-  ['day', 24 * 3600],
-  ['hour', 3600],
-  ['minute', 60],
+    ['year', 365 * 24 * 3600],
+    ['month', 30 * 24 * 3600],
+    ['week', 7 * 24 * 3600],
+    ['day', 24 * 3600],
+    ['hour', 3600],
+    ['minute', 60],
 ]
 
 /** "in 3 days", "2 hours ago", ... */
 export function formatRelative(iso: string, now = Date.now()) {
-  const seconds = (new Date(iso).getTime() - now) / 1000
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
-  }
-  return relative.format(Math.round(seconds), 'second')
+    const seconds = (new Date(iso).getTime() - now) / 1000
+    for (const [unit, size] of units) {
+        if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
+    }
+    return relative.format(Math.round(seconds), 'second')
 }
 
 export function formatValue(value: number, unit: string | null) {
-  if (!unit) return formatNumber(value)
-  return `${formatNumber(value)} ${unit}`
+    if (!unit) return formatNumber(value)
+    return `${formatNumber(value)} ${unit}`
 }

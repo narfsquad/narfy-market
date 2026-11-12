@@ -1,206 +1,206 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+    pull_request:
+    push:
+        branches: [main]
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    group: ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # renovate: datasource=github-releases depName=golangci/golangci-lint
-  GOLANGCI_LINT_VERSION: v2.15.0
-  # renovate: datasource=github-releases depName=sqlc-dev/sqlc
-  SQLC_VERSION: 1.31.1
-  # renovate: datasource=go depName=github.com/swaggo/swag
-  SWAG_VERSION: v1.16.6
+    # renovate: datasource=github-releases depName=golangci/golangci-lint
+    GOLANGCI_LINT_VERSION: v2.15.0
+    # renovate: datasource=github-releases depName=sqlc-dev/sqlc
+    SQLC_VERSION: 1.31.1
+    # renovate: datasource=go depName=github.com/swaggo/swag
+    SWAG_VERSION: v1.16.6
 
 jobs:
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      website: ${{ steps.filter.outputs.website }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            backend:
-              - 'api/**'
-              - 'cmd/**'
-              - 'internal/**'
-              - 'pkg/**'
-              - 'go.mod'
-              - 'go.sum'
-              - 'sqlc.yaml'
-              - '.golangci.yml'
-              - 'deploy/backend.Dockerfile*'
-              - '.github/workflows/ci.yml'
-            website:
-              - 'website/**'
-              - 'deploy/website.Dockerfile*'
-              - '.github/workflows/ci.yml'
+    changes:
+        name: Detect changes
+        runs-on: ubuntu-latest
+        permissions:
+            pull-requests: read
+        outputs:
+            backend: ${{ steps.filter.outputs.backend }}
+            website: ${{ steps.filter.outputs.website }}
+        steps:
+            - uses: actions/checkout@v5
+            - uses: dorny/paths-filter@v3
+              id: filter
+              with:
+                  filters: |
+                      backend:
+                        - 'api/**'
+                        - 'cmd/**'
+                        - 'internal/**'
+                        - 'pkg/**'
+                        - 'go.mod'
+                        - 'go.sum'
+                        - 'sqlc.yaml'
+                        - '.golangci.yml'
+                        - 'deploy/backend.Dockerfile*'
+                        - '.github/workflows/ci.yml'
+                      website:
+                        - 'website/**'
+                        - 'deploy/website.Dockerfile*'
+                        - '.github/workflows/ci.yml'
 
-  # ---------------------------------------------------------------- backend --
+    # ---------------------------------------------------------------- backend --
 
-  backend-lint:
-    name: Backend lint
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
-        with:
-          version: ${{ env.GOLANGCI_LINT_VERSION }}
+    backend-lint:
+        name: Backend lint
+        needs: changes
+        if: needs.changes.outputs.backend == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - uses: golangci/golangci-lint-action@v8
+              with:
+                  version: ${{ env.GOLANGCI_LINT_VERSION }}
 
-  backend-generated:
-    name: Backend generated code is up to date
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      - uses: sqlc-dev/setup-sqlc@v4
-        with:
-          sqlc-version: ${{ env.SQLC_VERSION }}
-      - name: sqlc
-        run: sqlc diff
-      - name: OpenAPI spec
-        run: |
-          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} fmt
-          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} init -g cmd/narfy/main.go -o api/openapi --parseInternal --outputTypes go,json,yaml
-          git diff --exit-code -- api cmd internal || (echo "::error::Run 'make generate' and commit the result" && exit 1)
-      - name: go mod tidy
-        run: |
-          go mod tidy
-          git diff --exit-code go.mod go.sum
+    backend-generated:
+        name: Backend generated code is up to date
+        needs: changes
+        if: needs.changes.outputs.backend == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - uses: sqlc-dev/setup-sqlc@v4
+              with:
+                  sqlc-version: ${{ env.SQLC_VERSION }}
+            - name: sqlc
+              run: sqlc diff
+            - name: OpenAPI spec
+              run: |
+                  go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} fmt
+                  go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} init -g cmd/narfy/main.go -o api/openapi --parseInternal --outputTypes go,json,yaml
+                  git diff --exit-code -- api cmd internal || (echo "::error::Run 'make generate' and commit the result" && exit 1)
+            - name: go mod tidy
+              run: |
+                  go mod tidy
+                  git diff --exit-code go.mod go.sum
 
-  backend-test:
-    name: Backend test
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      # Integration tests create their own SQLite files, no services needed.
-      - run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
-      - run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: backend-coverage
-          path: coverage.out
+    backend-test:
+        name: Backend test
+        needs: changes
+        if: needs.changes.outputs.backend == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            # Integration tests create their own SQLite files, no services needed.
+            - run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+            - run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: backend-coverage
+                  path: coverage.out
 
-  # ---------------------------------------------------------------- website --
+    # ---------------------------------------------------------------- website --
 
-  website-check:
-    name: Website lint, typecheck & test
-    needs: changes
-    if: needs.changes.outputs.website == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: website/.nvmrc
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+    website-check:
+        name: Website lint, typecheck & test
+        needs: changes
+        if: needs.changes.outputs.website == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: website
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version-file: website/.nvmrc
+                  cache: npm
+                  cache-dependency-path: website/package-lock.json
+            - run: npm ci --no-audit --no-fund
+            - run: npm run format:check
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+            - run: npm run build
 
-  # ----------------------------------------------------------------- images --
+    # ----------------------------------------------------------------- images --
 
-  images:
-    name: Image ${{ matrix.component }}
-    needs: [changes, backend-lint, backend-generated, backend-test, website-check]
-    # Runs after every check passed or was skipped because nothing changed.
-    if: |
-      !cancelled() && !contains(needs.*.result, 'failure') &&
-      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.website == 'true')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    strategy:
-      matrix:
-        include:
-          - component: backend
-            context: .
-            file: deploy/backend.Dockerfile
-          - component: website
-            context: website
-            file: deploy/website.Dockerfile
-    steps:
-      - name: Skip unchanged component
-        id: gate
-        run: echo "build=${{ needs.changes.outputs[matrix.component] }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
-        if: steps.gate.outputs.build == 'true'
-      - uses: docker/setup-buildx-action@v3
-        if: steps.gate.outputs.build == 'true'
-      - uses: docker/login-action@v3
-        if: steps.gate.outputs.build == 'true' && github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
-        if: steps.gate.outputs.build == 'true'
-        id: meta
-        with:
-          images: ghcr.io/${{ github.repository }}/${{ matrix.component }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=sha,format=short
-      - uses: docker/build-push-action@v6
-        if: steps.gate.outputs.build == 'true'
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          push: ${{ github.event_name == 'push' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: VERSION=${{ github.sha }}
-          cache-from: type=gha,scope=${{ matrix.component }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+    images:
+        name: Image ${{ matrix.component }}
+        needs: [changes, backend-lint, backend-generated, backend-test, website-check]
+        # Runs after every check passed or was skipped because nothing changed.
+        if: |
+            !cancelled() && !contains(needs.*.result, 'failure') &&
+            (needs.changes.outputs.backend == 'true' || needs.changes.outputs.website == 'true')
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        strategy:
+            matrix:
+                include:
+                    - component: backend
+                      context: .
+                      file: deploy/backend.Dockerfile
+                    - component: website
+                      context: website
+                      file: deploy/website.Dockerfile
+        steps:
+            - name: Skip unchanged component
+              id: gate
+              run: echo "build=${{ needs.changes.outputs[matrix.component] }}" >> "$GITHUB_OUTPUT"
+            - uses: actions/checkout@v5
+              if: steps.gate.outputs.build == 'true'
+            - uses: docker/setup-buildx-action@v3
+              if: steps.gate.outputs.build == 'true'
+            - uses: docker/login-action@v3
+              if: steps.gate.outputs.build == 'true' && github.event_name == 'push'
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - uses: docker/metadata-action@v5
+              if: steps.gate.outputs.build == 'true'
+              id: meta
+              with:
+                  images: ghcr.io/${{ github.repository }}/${{ matrix.component }}
+                  tags: |
+                      type=ref,event=branch
+                      type=ref,event=pr
+                      type=sha,format=short
+            - uses: docker/build-push-action@v6
+              if: steps.gate.outputs.build == 'true'
+              with:
+                  context: ${{ matrix.context }}
+                  file: ${{ matrix.file }}
+                  push: ${{ github.event_name == 'push' }}
+                  tags: ${{ steps.meta.outputs.tags }}
+                  labels: ${{ steps.meta.outputs.labels }}
+                  build-args: VERSION=${{ github.sha }}
+                  cache-from: type=gha,scope=${{ matrix.component }}
+                  cache-to: type=gha,mode=max,scope=${{ matrix.component }}
 
-  # Single required status check for branch protection.
-  ci-ok:
-    name: CI OK
-    needs: [backend-lint, backend-generated, backend-test, website-check, images]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: All checks passed or were skipped
-        run: |
-          if ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}; then
-            echo "::error::A required job failed"
-            exit 1
-          fi
+    # Single required status check for branch protection.
+    ci-ok:
+        name: CI OK
+        needs: [backend-lint, backend-generated, backend-test, website-check, images]
+        if: always()
+        runs-on: ubuntu-latest
+        steps:
+            - name: All checks passed or were skipped
+              run: |
+                  if ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}; then
+                    echo "::error::A required job failed"
+                    exit 1
+                  fi

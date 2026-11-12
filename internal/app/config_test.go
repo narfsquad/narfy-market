@@ -1,9 +1,7 @@
-package config_test
+package app
 
 import (
 	"testing"
-
-	"github.com/SoWieMarkus/narfy-market/internal/config"
 )
 
 func TestDiscordGuildID(t *testing.T) {
@@ -21,7 +19,7 @@ func TestDiscordGuildID(t *testing.T) {
 			t.Setenv("DISCORD_CLIENT_ID", "client")
 			t.Setenv("DISCORD_GUILD_ID", tt.guildID)
 
-			cfg, err := config.Load()
+			cfg, err := loadConfig()
 			if tt.wantErr != (err != nil) {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
 			}

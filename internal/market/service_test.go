@@ -11,9 +11,9 @@ import (
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/market"
-	"github.com/SoWieMarkus/narfy-market/internal/metrics"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
-	"github.com/SoWieMarkus/narfy-market/internal/store/storetest"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store/storetest"
 )
 
 const startingBalance = 1000

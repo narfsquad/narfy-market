@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
 type PlaceWagerBody struct {

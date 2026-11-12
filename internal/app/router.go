@@ -1,6 +1,7 @@
-// Package server assembles the HTTP API: global middleware, health checks,
-// the OpenAPI docs and the routes of every feature package.
-package server
+package app
+
+// This file assembles the HTTP API: global middleware, health checks, the
+// OpenAPI docs and the routes of every feature package.
 
 import (
 	"context"
@@ -12,30 +13,28 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
-	"github.com/SoWieMarkus/narfy-market/internal/httpx"
 	"github.com/SoWieMarkus/narfy-market/internal/market"
-	"github.com/SoWieMarkus/narfy-market/internal/metrics"
-	"github.com/SoWieMarkus/narfy-market/internal/request"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
 
 	// Registers the generated OpenAPI spec with swag.
-	_ "github.com/SoWieMarkus/narfy-market/internal/server/openapi"
+	_ "github.com/SoWieMarkus/narfy-market/api/openapi"
 	"github.com/SoWieMarkus/narfy-market/internal/user"
 )
 
-type Pinger interface {
+type pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// Handlers are the HTTP handlers of all feature packages.
-type Handlers struct {
-	Auth    *auth.Handler
-	User    *user.Handler
-	Market  *market.Handler
-	Request *request.Handler
+// handlers are the HTTP handlers of all feature packages.
+type handlers struct {
+	auth   *auth.Handler
+	user   *user.Handler
+	market *market.Handler
 }
 
-// New builds the router for the whole API.
-func New(version string, db Pinger, m *metrics.Metrics, h Handlers) http.Handler {
+// newRouter builds the router for the whole API.
+func newRouter(version string, db pinger, m *metrics.Metrics, h handlers) http.Handler {
 	r := chi.NewRouter()
 	r.Use(
 		middleware.RequestID,
@@ -57,19 +56,17 @@ func New(version string, db Pinger, m *metrics.Metrics, h Handlers) http.Handler
 	r.Get("/api/docs/*", httpSwagger.Handler(httpSwagger.URL("/api/docs/doc.json")))
 
 	r.Route("/api/v1", func(r chi.Router) {
-		h.Auth.Mount(r)
+		h.auth.Mount(r)
 
 		r.Group(func(r chi.Router) {
-			r.Use(h.Auth.RequireUser)
-			h.User.Mount(r)
-			h.Market.Mount(r)
-			h.Request.Mount(r)
+			r.Use(h.auth.RequireUser)
+			h.user.Mount(r)
+			h.market.Mount(r)
 
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(auth.RequireAdmin)
-				h.User.MountAdmin(r)
-				h.Market.MountAdmin(r)
-				h.Request.MountAdmin(r)
+				h.user.MountAdmin(r)
+				h.market.MountAdmin(r)
 			})
 		})
 	})

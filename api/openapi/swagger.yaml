@@ -289,6 +289,9 @@ definitions:
       stake:
         type: integer
       userId:
+        description: |-
+          UserID and DisplayName are null for other users' positions until the
+          market is resolved.
         type: integer
     type: object
   market.RejectSuggestionBody:
@@ -1094,6 +1097,10 @@ paths:
                     $ref: '#/definitions/market.PositionResponse'
                   type: array
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
       summary: Positions in a market
       tags:
       - markets
@@ -1119,6 +1126,10 @@ paths:
                     $ref: '#/definitions/market.WagerResponse'
                   type: array
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
       summary: Recent bets
       tags:
       - markets

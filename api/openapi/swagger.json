@@ -845,6 +845,12 @@
                                 }
                             ]
                         }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
                     }
                 }
             }
@@ -887,6 +893,12 @@
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
                         }
                     }
                 }
@@ -1501,6 +1513,7 @@
                     "type": "integer"
                 },
                 "userId": {
+                    "description": "UserID and DisplayName are null for other users' positions until the\nmarket is resolved.",
                     "type": "integer"
                 }
             }

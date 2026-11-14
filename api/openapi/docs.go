@@ -852,6 +852,12 @@ const docTemplate = `{
                                 }
                             ]
                         }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
                     }
                 }
             }
@@ -894,6 +900,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
                         }
                     }
                 }
@@ -1508,6 +1520,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "userId": {
+                    "description": "UserID and DisplayName are null for other users' positions until the\nmarket is resolved.",
                     "type": "integer"
                 }
             }

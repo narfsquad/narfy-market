@@ -60,8 +60,10 @@ export interface Market {
 }
 
 export interface Position {
-  userId: number
-  displayName: string
+  /** null for other users' positions until the market is resolved */
+  userId: number | null
+  /** null for other users' positions until the market is resolved */
+  displayName: string | null
   avatarUrl: string | null
   side: Side | null
   guess: number | null
@@ -89,6 +91,7 @@ export interface PortfolioPosition {
   resolvedOptionId: number | null
 }
 
+/** Until the market is resolved the API only returns your own wagers. */
 export interface Wager {
   id: number
   userId: number

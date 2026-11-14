@@ -109,8 +109,26 @@ func (s *Service) History(ctx context.Context, id int64) ([]store.MarketHistoryR
 	return s.store.MarketHistory(ctx, id)
 }
 
-func (s *Service) Positions(ctx context.Context, id int64) ([]store.ListMarketPositionsRow, error) {
-	return s.store.ListMarketPositions(ctx, id)
+// Positions lists everybody's stake in a market. Until the market is resolved
+// who bet what stays a secret: other users' positions come back anonymous
+// (zero user id, empty name), only the viewer's own carry their identity.
+func (s *Service) Positions(ctx context.Context, id, viewerID int64) ([]store.ListMarketPositionsRow, error) {
+	revealed, err := s.betsRevealed(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.store.ListMarketPositions(ctx, id)
+	if err != nil || revealed {
+		return rows, err
+	}
+	for i := range rows {
+		if rows[i].Position.UserID != viewerID {
+			rows[i].Position.UserID = 0
+			rows[i].DisplayName = ""
+			rows[i].AvatarUrl = nil
+		}
+	}
+	return rows, nil
 }
 
 // UserPositions lists every market the user has a stake in.
@@ -118,8 +136,37 @@ func (s *Service) UserPositions(ctx context.Context, userID int64) ([]store.List
 	return s.store.ListUserPositions(ctx, userID)
 }
 
-func (s *Service) RecentWagers(ctx context.Context, id int64) ([]store.ListRecentWagersRow, error) {
-	return s.store.ListRecentWagers(ctx, store.ListRecentWagersParams{MarketID: id, RowLimit: recentWagerLimit})
+// RecentWagers lists the latest bets of a market. Until the market is resolved
+// only the viewer's own bets are listed.
+func (s *Service) RecentWagers(ctx context.Context, id, viewerID int64) ([]store.ListRecentWagersRow, error) {
+	revealed, err := s.betsRevealed(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.store.ListRecentWagers(ctx, store.ListRecentWagersParams{MarketID: id, RowLimit: recentWagerLimit})
+	if err != nil || revealed {
+		return rows, err
+	}
+	own := rows[:0]
+	for _, row := range rows {
+		if row.UserID == viewerID {
+			own = append(own, row)
+		}
+	}
+	return own, nil
+}
+
+// betsRevealed reports whether everybody may see who bet what, which is only
+// the case once the market is resolved. The odds are public all along.
+func (s *Service) betsRevealed(ctx context.Context, id int64) (bool, error) {
+	market, err := s.store.GetMarket(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, domain.ErrMarketNotFound
+	}
+	if err != nil {
+		return false, err
+	}
+	return market.Status == domain.MarketStatusResolved, nil
 }
 
 func (s *Service) Create(ctx context.Context, createdBy int64, draft Draft) (store.Market, error) {

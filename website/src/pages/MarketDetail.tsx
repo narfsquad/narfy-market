@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ArrowLeft, Clock, Info, Trophy, Users } from 'lucide-react'
+import { ArrowLeft, Clock, EyeOff, Info, Trophy, Users } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import {
@@ -35,7 +35,7 @@ export function MarketDetail() {
     )
   }
 
-  const mine = positions.filter((p) => p.userId === me?.id)
+  const mine = positions.filter((p) => p.userId !== null && p.userId === me?.id)
 
   return (
     <div className="flex flex-col gap-6">
@@ -183,16 +183,32 @@ function PositionsCard({
   myId: number | undefined
 }) {
   if (positions.length === 0) return null
+  // Until the market is resolved the API only names your own positions.
+  const visible = positions.filter((p) => p.userId !== null)
+  const hidden = visible.length < positions.length
+  const others = market.pool.participants - (visible.length > 0 ? 1 : 0)
   return (
     <section className="card p-5">
       <h2 className="mb-3 font-display font-semibold">Who&apos;s in</h2>
+      {hidden && (
+        <p
+          className={clsx(
+            'flex items-center gap-2 text-sm text-zinc-400',
+            visible.length > 0 && 'mb-3',
+          )}
+        >
+          <EyeOff className="size-4 shrink-0" />
+          {others === 1 ? '1 other person is' : `${formatNumber(others)} others are`} in. Who bet
+          what is revealed once the market is resolved.
+        </p>
+      )}
       <ul className="flex flex-col divide-y divide-white/5">
-        {positions.map((p) => (
+        {visible.map((p) => (
           <li
             key={`${p.userId}-${p.side ?? p.optionId ?? 'guess'}`}
             className={clsx('flex items-center gap-3 py-2.5', p.userId === myId && 'font-semibold')}
           >
-            <Avatar name={p.displayName} url={p.avatarUrl} size="sm" />
+            <Avatar name={p.displayName ?? ''} url={p.avatarUrl} size="sm" />
             <span className="flex-1 truncate text-sm">{p.displayName}</span>
             <PositionChoice position={p} market={market} />
             <Copium amount={p.stake} className="w-20 justify-end text-sm" />
@@ -257,7 +273,9 @@ function ActivityCard({ market }: { market: Market }) {
   if (wagers.length === 0) return null
   return (
     <section className="card p-5">
-      <h2 className="mb-3 font-display font-semibold">Latest bets</h2>
+      <h2 className="mb-3 font-display font-semibold">
+        {market.status === 'resolved' ? 'Latest bets' : 'Your bets'}
+      </h2>
       <ul className="flex max-h-80 flex-col gap-2.5 overflow-y-auto">
         {wagers.map((w: Wager) => (
           <li key={w.id} className="flex items-center gap-2 text-sm">

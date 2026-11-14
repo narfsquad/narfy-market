@@ -144,13 +144,16 @@ func (h *Handler) marketHistory(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, httpx.List[HistoryPointResponse]{Items: items})
 }
 
-// marketPositions lists everybody's stake in a market.
+// marketPositions lists everybody's stake in a market. Until the market is
+// resolved, other users' positions are anonymous: userId and displayName are
+// null.
 //
 //	@Summary	Positions in a market
 //	@Tags		markets
 //	@Produce	json
 //	@Param		marketID	path		int	true	"market id"
 //	@Success	200			{object}	httpx.ListDoc{items=[]PositionResponse}
+//	@Failure	404			{object}	httpx.Problem
 //	@Router		/markets/{marketID}/positions [get]
 func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 	id, err := httpx.PathID(r, "marketID")
@@ -158,7 +161,7 @@ func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	rows, err := h.service.Positions(r.Context(), id)
+	rows, err := h.service.Positions(r.Context(), id, auth.CurrentUser(r).ID)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -166,8 +169,6 @@ func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 	items := make([]PositionResponse, len(rows))
 	for i, row := range rows {
 		items[i] = PositionResponse{
-			UserID:      row.Position.UserID,
-			DisplayName: row.DisplayName,
 			AvatarURL:   row.AvatarUrl,
 			Side:        (*string)(row.Position.Side),
 			Guess:       row.Position.Guess,
@@ -176,17 +177,23 @@ func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 			Stake:       row.Position.Stake,
 			Payout:      row.Position.Payout,
 		}
+		if row.Position.UserID != 0 {
+			items[i].UserID = &row.Position.UserID
+			items[i].DisplayName = &row.DisplayName
+		}
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[PositionResponse]{Items: items})
 }
 
-// marketWagers lists the most recent bets of a market.
+// marketWagers lists the most recent bets of a market. Until the market is
+// resolved only the caller's own bets are listed.
 //
 //	@Summary	Recent bets
 //	@Tags		markets
 //	@Produce	json
 //	@Param		marketID	path		int	true	"market id"
 //	@Success	200			{object}	httpx.ListDoc{items=[]WagerResponse}
+//	@Failure	404			{object}	httpx.Problem
 //	@Router		/markets/{marketID}/wagers [get]
 func (h *Handler) marketWagers(w http.ResponseWriter, r *http.Request) {
 	id, err := httpx.PathID(r, "marketID")
@@ -194,7 +201,7 @@ func (h *Handler) marketWagers(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	rows, err := h.service.RecentWagers(r.Context(), id)
+	rows, err := h.service.RecentWagers(r.Context(), id, auth.CurrentUser(r).ID)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

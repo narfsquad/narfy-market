@@ -91,8 +91,10 @@ type Response struct {
 }
 
 type PositionResponse struct {
-	UserID      int64    `json:"userId"`
-	DisplayName string   `json:"displayName"`
+	// UserID and DisplayName are null for other users' positions until the
+	// market is resolved.
+	UserID      *int64   `json:"userId"`
+	DisplayName *string  `json:"displayName"`
 	AvatarURL   *string  `json:"avatarUrl"`
 	Side        *string  `json:"side" enums:"yes,no"`
 	Guess       *float64 `json:"guess"`

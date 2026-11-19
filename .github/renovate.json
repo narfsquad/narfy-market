@@ -16,13 +16,18 @@
     "dependencies"
   ],
   "prConcurrentLimit": 8,
+  "minimumReleaseAge": "30 days",
+  "internalChecksFilter": "strict",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
   ],
   "lockFileMaintenance": {
+    "description": "Lock file maintenance has no release timestamps, so Renovate's age check cannot apply. The 30 day window is enforced by min-release-age in website/.npmrc while npm regenerates the lock file.",
     "enabled": true,
-    "automerge": true
+    "automerge": true,
+    "minimumReleaseAge": null
   },
   "packageRules": [
     {
@@ -104,6 +109,19 @@
         "docker-compose"
       ],
       "groupName": "docker images"
+    },
+    {
+      "description": "Docker base image digest refreshes carry OS security patches and often lack release timestamps; allow them after 7 days instead of blocking them forever",
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ],
+      "minimumReleaseAge": "7 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ],
   "customManagers": [

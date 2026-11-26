@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/market"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
@@ -100,11 +102,11 @@ func TestBinaryMarketPaysWinnersProportionally(t *testing.T) {
 		}
 	}
 
-	if err := e.bet(m.ID, alice.ID, yes, nil, 10); !errors.Is(err, domain.ErrMarketClosed) {
-		t.Fatalf("bet after resolution: got %v, want ErrMarketClosed", err)
+	if err := e.bet(m.ID, alice.ID, yes, nil, 10); !errors.Is(err, market.ErrMarketClosed) {
+		t.Fatalf("bet after resolution: got %v, want market.ErrMarketClosed", err)
 	}
-	if _, err := e.markets.Resolve(ctx, m.ID, market.Resolution{Outcome: no}); !errors.Is(err, domain.ErrMarketNotOpen) {
-		t.Fatalf("second resolve: got %v, want ErrMarketNotOpen", err)
+	if _, err := e.markets.Resolve(ctx, m.ID, market.Resolution{Outcome: no}); !errors.Is(err, market.ErrMarketNotOpen) {
+		t.Fatalf("second resolve: got %v, want market.ErrMarketNotOpen", err)
 	}
 }
 
@@ -135,8 +137,8 @@ func TestNumericMarketRewardsCloseGuesses(t *testing.T) {
 	if err := e.bet(m.ID, alice.ID, nil, ptr(100.0), 100); err != nil {
 		t.Fatalf("top up: %v", err)
 	}
-	if err := e.bet(m.ID, alice.ID, nil, ptr(5.0), 100); !errors.Is(err, domain.ErrGuessLocked) {
-		t.Fatalf("changing guess: got %v, want ErrGuessLocked", err)
+	if err := e.bet(m.ID, alice.ID, nil, ptr(5.0), 100); !errors.Is(err, market.ErrGuessLocked) {
+		t.Fatalf("changing guess: got %v, want market.ErrGuessLocked", err)
 	}
 	if err := e.bet(m.ID, bob.ID, nil, ptr(120.0), 200); err != nil {
 		t.Fatalf("bet: %v", err)
@@ -176,14 +178,14 @@ func TestWagerValidation(t *testing.T) {
 	alice := e.user("alice")
 	m := e.market(domain.MarketKindBinary, nil)
 
-	if err := e.bet(m.ID, alice.ID, ptr(domain.BetSideYes), nil, startingBalance+1); !errors.Is(err, domain.ErrInsufficientFunds) {
-		t.Errorf("overspending: got %v, want ErrInsufficientFunds", err)
+	if err := e.bet(m.ID, alice.ID, ptr(domain.BetSideYes), nil, startingBalance+1); !errors.Is(err, market.ErrInsufficientFunds) {
+		t.Errorf("overspending: got %v, want market.ErrInsufficientFunds", err)
 	}
-	var domainErr *domain.Error
-	if err := e.bet(m.ID, alice.ID, nil, ptr(1.0), 10); !errors.As(err, &domainErr) || domainErr.Code != "side_required" {
+	var appErr *apperr.Error
+	if err := e.bet(m.ID, alice.ID, nil, ptr(1.0), 10); !errors.As(err, &appErr) || appErr.Code != "side_required" {
 		t.Errorf("guess on binary market: got %v", err)
 	}
-	if err := e.bet(9999, alice.ID, ptr(domain.BetSideYes), nil, 10); !errors.Is(err, domain.ErrMarketNotFound) {
+	if err := e.bet(9999, alice.ID, ptr(domain.BetSideYes), nil, 10); !errors.Is(err, market.ErrMarketNotFound) {
 		t.Errorf("unknown market: got %v", err)
 	}
 }
@@ -214,8 +216,8 @@ func TestIdempotentWagerIsBookedOnce(t *testing.T) {
 	}
 
 	in.Amount = 200
-	if _, err := e.markets.PlaceWager(ctx, in); !errors.Is(err, domain.ErrIdempotencyConflict) {
-		t.Fatalf("reused key: got %v, want ErrIdempotencyConflict", err)
+	if _, err := e.markets.PlaceWager(ctx, in); !errors.Is(err, market.ErrIdempotencyConflict) {
+		t.Fatalf("reused key: got %v, want market.ErrIdempotencyConflict", err)
 	}
 }
 
@@ -230,7 +232,7 @@ func TestConcurrentWagersNeverOverspend(t *testing.T) {
 	for range 25 {
 		wg.Go(func() {
 			err := e.bet(m.ID, alice.ID, ptr(domain.BetSideYes), nil, 100)
-			if err != nil && !errors.Is(err, domain.ErrInsufficientFunds) {
+			if err != nil && !errors.Is(err, market.ErrInsufficientFunds) {
 				t.Errorf("unexpected error: %v", err)
 			}
 			if err == nil {

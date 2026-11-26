@@ -56,7 +56,7 @@ func (s *Service) DiscordLoginURL(state string) string {
 func (s *Service) LoginWithDiscord(ctx context.Context, code string) (Session, error) {
 	profile, err := s.discord.Exchange(ctx, code)
 	if errors.Is(err, errNotMember) {
-		return Session{}, domain.ErrNotGuildMember
+		return Session{}, ErrNotGuildMember
 	}
 	if err != nil {
 		return Session{}, fmt.Errorf("discord login: %w", err)
@@ -96,7 +96,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (store.User, e
 		Now:       time.Now().UTC(),
 	})
 	if errors.Is(err, sql.ErrNoRows) {
-		return store.User{}, domain.ErrUnauthenticated
+		return store.User{}, ErrUnauthenticated
 	}
 	if err != nil {
 		return store.User{}, fmt.Errorf("get session: %w", err)

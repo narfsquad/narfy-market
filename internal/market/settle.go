@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 	"github.com/SoWieMarkus/narfy-market/pkg/payout"
@@ -142,19 +144,19 @@ func validateResolution(market store.Market, res Resolution) error {
 	switch market.Kind {
 	case domain.MarketKindBinary:
 		if res.Outcome == nil || res.Value != nil || res.OptionID != nil {
-			return domain.Invalid("outcome_required", "resolve yes/no markets with an outcome")
+			return apperr.Invalid("outcome_required", "resolve yes/no markets with an outcome")
 		}
 	case domain.MarketKindNumeric:
 		if res.Value == nil || res.Outcome != nil || res.OptionID != nil {
-			return domain.Invalid("value_required", "resolve numeric markets with a value")
+			return apperr.Invalid("value_required", "resolve numeric markets with a value")
 		}
 	case domain.MarketKindChoice:
 		if res.OptionID == nil || res.Outcome != nil || res.Value != nil {
-			return domain.Invalid("option_required", "resolve multiple choice markets with the winning answer")
+			return apperr.Invalid("option_required", "resolve multiple choice markets with the winning answer")
 		}
 	}
 	if res.Value != nil && (math.IsNaN(*res.Value) || math.IsInf(*res.Value, 0)) {
-		return domain.Invalid("invalid_value", "value must be a real number")
+		return apperr.Invalid("invalid_value", "value must be a real number")
 	}
 	return nil
 }

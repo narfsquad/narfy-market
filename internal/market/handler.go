@@ -7,9 +7,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 )
 
 type Handler struct {
@@ -65,7 +67,7 @@ func (h *Handler) listMarkets(w http.ResponseWriter, r *http.Request) {
 		status = &s
 	}
 	if status != nil && !status.Valid() {
-		httpx.Error(w, r, domain.Invalid("invalid_status", "status must be open, resolved or cancelled"))
+		httpx.Error(w, r, apperr.Invalid("invalid_status", "status must be open, resolved or cancelled"))
 		return
 	}
 
@@ -250,7 +252,7 @@ func (h *Handler) placeWager(w http.ResponseWriter, r *http.Request) {
 	}
 	key, err := uuid.Parse(r.Header.Get("Idempotency-Key"))
 	if err != nil {
-		httpx.Error(w, r, domain.Invalid("idempotency_key_required", "Idempotency-Key header must be a UUID"))
+		httpx.Error(w, r, apperr.Invalid("idempotency_key_required", "Idempotency-Key header must be a UUID"))
 		return
 	}
 	body, err := httpx.Decode[PlaceWagerBody](w, r)

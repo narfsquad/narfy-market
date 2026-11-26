@@ -40,7 +40,7 @@ func TestSuggestionLifecycle(t *testing.T) {
 	if created.Kind != domain.MarketKindNumeric || *created.Tolerance != 500 {
 		t.Fatalf("unexpected market: %+v", created)
 	}
-	if _, err := markets.RejectSuggestion(ctx, suggestion.ID, admin.ID, nil); !errors.Is(err, domain.ErrSuggestionNotPending) {
-		t.Fatalf("reject after approve: got %v, want ErrSuggestionNotPending", err)
+	if _, err := markets.RejectSuggestion(ctx, suggestion.ID, admin.ID, nil); !errors.Is(err, market.ErrSuggestionNotPending) {
+		t.Fatalf("reject after approve: got %v, want market.ErrSuggestionNotPending", err)
 	}
 }

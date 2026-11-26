@@ -11,8 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
+	"github.com/SoWieMarkus/gokit/httpx"
 )
 
 const (
@@ -120,7 +119,7 @@ func (h *Handler) discordCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	session, err := h.service.LoginWithDiscord(r.Context(), code)
-	if errors.Is(err, domain.ErrNotGuildMember) {
+	if errors.Is(err, ErrNotGuildMember) {
 		h.redirectToWebsite(w, r, "/?login=not_member")
 		return
 	}

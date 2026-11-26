@@ -47,9 +47,12 @@ only starts it. Imports only ever point
 cmd/narfy ──► app ──► market, user, auth
                 │  all features ──► auth   (current user, middleware)
                 ▼
-      domain, platform/{store, httpx, metrics}
+      domain, platform/{store, metrics}, gokit
 ```
 
+- HTTP helpers, problem+json errors, SQLite setup, middleware, health checks
+  and the metrics registry come from [gokit](https://github.com/SoWieMarkus/gokit).
+  Business errors (`apperr`) live in the package that returns them.
 - Features never import each other, except `auth` for the logged in user.
 - A feature that needs another feature's *data* uses `store` directly: there is
   one store with all queries, not a repository per service.

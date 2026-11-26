@@ -9,7 +9,8 @@ package store
 import (
 	"context"
 	"database/sql"
-	"fmt"
+
+	"github.com/SoWieMarkus/gokit/sqlite"
 )
 
 // Store bundles the generated queries with the database handle so services
@@ -31,20 +32,17 @@ func NewStore(db *sql.DB) *Store {
 // whatever fn reads cannot change before it commits, which is what makes the
 // balance and settlement logic race free without row locks.
 func (s *Store) InTx(ctx context.Context, fn func(q *Queries) error) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin transaction: %w", err)
-	}
-	// Rollback after a successful commit is a no-op.
-	defer tx.Rollback() //nolint:errcheck
-
-	if err := fn(s.WithTx(tx)); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return sqlite.InTx(ctx, s.db, func(tx *sql.Tx) error {
+		return fn(s.WithTx(tx))
+	})
 }
 
 // Ping verifies the database is reachable.
 func (s *Store) Ping(ctx context.Context) error {
 	return s.db.PingContext(ctx)
+}
+
+// DB exposes the raw handle for metrics.
+func (s *Store) DB() *sql.DB {
+	return s.db
 }

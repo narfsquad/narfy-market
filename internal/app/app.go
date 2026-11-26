@@ -5,8 +5,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,6 +13,11 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/SoWieMarkus/gokit/jobs"
+	"github.com/SoWieMarkus/gokit/logging"
+	"github.com/SoWieMarkus/gokit/server"
+	"github.com/SoWieMarkus/gokit/sqlite"
 
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/market"
@@ -31,16 +34,22 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
-	setupLogger(cfg)
+	if err := logging.Setup(cfg.LogLevel, cfg.LogFormat); err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := store.Open(ctx, cfg.DatabasePath)
+	db, err := sqlite.Open(ctx, cfg.DatabasePath)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("close database", "error", err)
+		}
+	}()
 	if err := store.Migrate(ctx, db); err != nil {
 		return err
 	}
@@ -55,7 +64,7 @@ func Run(version string) error {
 		SessionTTL:      cfg.SessionTTL,
 	})
 
-	router := newRouter(version, st, m, handlers{
+	router := newRouter(version, db, m, handlers{
 		auth: auth.NewHandler(authService, auth.HandlerConfig{
 			PublicURL:       cfg.PublicURL,
 			SecureCookies:   cfg.SecureCookies(),
@@ -74,13 +83,7 @@ func Run(version string) error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	metricsMux := http.NewServeMux()
-	metricsMux.Handle("GET /metrics", m.Handler())
-	metricsServer := &http.Server{
-		Addr:              cfg.MetricsAddr,
-		Handler:           metricsMux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	metricsServer := server.MetricsServer(cfg.MetricsAddr, m.Handler())
 
 	if cfg.DiscordClientID != "" && cfg.DiscordGuildID == "" {
 		slog.Warn("DISCORD_GUILD_ID is not set - every Discord user can log in")
@@ -90,51 +93,17 @@ func Run(version string) error {
 	}
 
 	g, ctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return serve(apiServer, "api", version) })
-	g.Go(func() error { return serve(metricsServer, "metrics", version) })
-	g.Go(func() error { return purgeSessions(ctx, authService) })
+	g.Go(func() error { return server.Serve(apiServer, "api", version) })
+	g.Go(func() error { return server.Serve(metricsServer, "metrics", version) })
 	g.Go(func() error {
-		<-ctx.Done()
-		slog.Info("shutting down")
-		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-		defer cancel()
-		return errors.Join(apiServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
-	})
-	return g.Wait()
-}
-
-func serve(srv *http.Server, name, version string) error {
-	slog.Info("listening", "server", name, "addr", srv.Addr, "version", version)
-	err := srv.ListenAndServe()
-	if errors.Is(err, http.ErrServerClosed) {
-		return nil
-	}
-	return fmt.Errorf("%s server: %w", name, err)
-}
-
-func purgeSessions(ctx context.Context, sessions *auth.Service) error {
-	ticker := time.NewTicker(time.Hour)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			removed, err := sessions.PurgeExpiredSessions(ctx)
-			if err != nil {
-				slog.Error("purge sessions", "error", err)
-				continue
+		return jobs.Every(ctx, time.Hour, "purge sessions", func(ctx context.Context) error {
+			n, err := authService.PurgeExpiredSessions(ctx)
+			if n > 0 {
+				slog.DebugContext(ctx, "purged expired sessions", "count", n)
 			}
-			slog.Debug("purged expired sessions", "count", removed)
-		}
-	}
-}
-
-func setupLogger(cfg Config) {
-	opts := &slog.HandlerOptions{Level: cfg.LogLevel}
-	var handler slog.Handler = slog.NewJSONHandler(os.Stdout, opts)
-	if cfg.LogFormat == "text" {
-		handler = slog.NewTextHandler(os.Stdout, opts)
-	}
-	slog.SetDefault(slog.New(handler))
+			return err
+		})
+	})
+	g.Go(func() error { return server.Shutdown(ctx, shutdownTimeout, apiServer, metricsServer) })
+	return g.Wait()
 }

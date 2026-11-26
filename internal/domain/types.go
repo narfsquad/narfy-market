@@ -1,3 +1,4 @@
+// Package domain holds the enum types shared by the store and the features.
 package domain
 
 // The database stores these as TEXT guarded by CHECK constraints. sqlc maps

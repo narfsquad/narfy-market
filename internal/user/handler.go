@@ -5,8 +5,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 )
 
 type Handler struct {

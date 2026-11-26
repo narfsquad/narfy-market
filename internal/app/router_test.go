@@ -7,9 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/market"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/narfy-market/internal/user"
@@ -19,7 +20,7 @@ func testRouter(t *testing.T) http.Handler {
 	t.Helper()
 	st := storetest.New(t)
 	m := metrics.New("test", nil)
-	return newRouter("test", st, m, handlers{
+	return newRouter("test", st.DB(), m, handlers{
 		auth:   auth.NewHandler(auth.NewService(st, nil, m, auth.Config{}), auth.HandlerConfig{}),
 		user:   user.NewHandler(user.NewService(st, m)),
 		market: market.NewHandler(market.NewService(st, m)),

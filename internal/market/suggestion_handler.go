@@ -4,9 +4,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
@@ -149,7 +151,7 @@ func (h *Handler) listSuggestions(w http.ResponseWriter, r *http.Request) {
 		status = &s
 	}
 	if status != nil && !status.Valid() {
-		httpx.Error(w, r, domain.Invalid("invalid_status", "status must be pending, approved or rejected"))
+		httpx.Error(w, r, apperr.Invalid("invalid_status", "status must be pending, approved or rejected"))
 		return
 	}
 	rows, err := h.service.Suggestions(r.Context(), status)

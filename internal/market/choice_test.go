@@ -115,14 +115,14 @@ func TestChoiceMarketValidation(t *testing.T) {
 	m, opts := e.choiceMarket("A", "B")
 	_, otherOpts := e.choiceMarket("X", "Y")
 
-	if err := e.pick(m.ID, alice.ID, otherOpts[0], 10); !errors.Is(err, domain.ErrOptionNotFound) {
-		t.Fatalf("bet on foreign option: got %v, want ErrOptionNotFound", err)
+	if err := e.pick(m.ID, alice.ID, otherOpts[0], 10); !errors.Is(err, market.ErrOptionNotFound) {
+		t.Fatalf("bet on foreign option: got %v, want market.ErrOptionNotFound", err)
 	}
 	if err := e.bet(m.ID, alice.ID, ptr(domain.BetSideYes), nil, 10); err == nil {
 		t.Fatal("bet with a side on a choice market succeeded")
 	}
-	if _, err := e.markets.Resolve(ctx, m.ID, market.Resolution{OptionID: &otherOpts[0]}); !errors.Is(err, domain.ErrOptionNotFound) {
-		t.Fatalf("resolve with foreign option: got %v, want ErrOptionNotFound", err)
+	if _, err := e.markets.Resolve(ctx, m.ID, market.Resolution{OptionID: &otherOpts[0]}); !errors.Is(err, market.ErrOptionNotFound) {
+		t.Fatalf("resolve with foreign option: got %v, want market.ErrOptionNotFound", err)
 	}
 	if _, err := e.markets.Resolve(ctx, m.ID, market.Resolution{Outcome: ptr(domain.BetSideYes)}); err == nil {
 		t.Fatal("resolving a choice market with yes/no succeeded")

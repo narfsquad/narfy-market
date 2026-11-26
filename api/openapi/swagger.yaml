@@ -21,10 +21,10 @@ definitions:
   httpx.FieldError:
     properties:
       field:
-        example: amount
+        example: title
         type: string
       message:
-        example: must be greater than 0
+        example: is required
         type: string
     type: object
   httpx.ListDoc:
@@ -36,17 +36,17 @@ definitions:
   httpx.Problem:
     properties:
       code:
-        example: market_closed
+        example: name_taken
         type: string
       detail:
-        example: this market no longer accepts bets
+        example: this name is already taken
         type: string
       errors:
         items:
           $ref: '#/definitions/httpx.FieldError'
         type: array
       instance:
-        example: /api/v1/markets/1/wagers
+        example: /api/v1/items
         type: string
       requestId:
         description: RequestID correlates the response with server logs.

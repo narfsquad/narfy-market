@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
@@ -41,11 +43,11 @@ type SuggestionPatch struct {
 
 func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDraft) (store.MarketRequest, error) {
 	if !draft.Kind.Valid() {
-		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
+		return store.MarketRequest{}, apperr.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	// Tolerance is optional for suggestions, admins can fill it in on review.
 	if draft.Kind != domain.MarketKindNumeric && draft.Tolerance != nil {
-		return store.MarketRequest{}, domain.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
+		return store.MarketRequest{}, apperr.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
 	}
 	options, err := encodeOptions(draft.Kind, draft.Options)
 	if err != nil {
@@ -101,7 +103,7 @@ func (s *Service) Suggestions(ctx context.Context, status *domain.RequestStatus)
 
 func (s *Service) UpdateSuggestion(ctx context.Context, id int64, patch SuggestionPatch) (store.MarketRequest, error) {
 	if patch.Kind != nil && !patch.Kind.Valid() {
-		return store.MarketRequest{}, domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
+		return store.MarketRequest{}, apperr.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	var updated store.MarketRequest
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
@@ -150,7 +152,7 @@ func (s *Service) ApproveSuggestion(ctx context.Context, id, reviewerID int64, c
 			closesAt = request.ClosesAt
 		}
 		if closesAt == nil {
-			return domain.Invalid("closes_at_required", "set a closing time before approving")
+			return apperr.Invalid("closes_at_required", "set a closing time before approving")
 		}
 
 		draft := Draft{
@@ -202,13 +204,13 @@ func (s *Service) RejectSuggestion(ctx context.Context, id, reviewerID int64, no
 func pendingSuggestion(ctx context.Context, q *store.Queries, id int64) (store.MarketRequest, error) {
 	request, err := q.GetMarketRequest(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return request, domain.ErrSuggestionNotFound
+		return request, ErrSuggestionNotFound
 	}
 	if err != nil {
 		return request, fmt.Errorf("get request: %w", err)
 	}
 	if request.Status != domain.RequestStatusPending {
-		return request, domain.ErrSuggestionNotPending
+		return request, ErrSuggestionNotPending
 	}
 	return request, nil
 }

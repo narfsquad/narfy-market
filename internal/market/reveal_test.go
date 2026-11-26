@@ -74,7 +74,7 @@ func TestBetsStaySecretUntilResolved(t *testing.T) {
 
 func TestBetsOfUnknownMarket(t *testing.T) {
 	e := setup(t)
-	if _, err := e.markets.Positions(context.Background(), 999, e.admin.ID); !errors.Is(err, domain.ErrMarketNotFound) {
-		t.Fatalf("got %v, want ErrMarketNotFound", err)
+	if _, err := e.markets.Positions(context.Background(), 999, e.admin.ID); !errors.Is(err, market.ErrMarketNotFound) {
+		t.Fatalf("got %v, want market.ErrMarketNotFound", err)
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/narfy-market/internal/auth"
-	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store/storetest"
 )
@@ -54,7 +53,7 @@ func TestLogoutInvalidatesSession(t *testing.T) {
 	if err := service.Logout(ctx, session.Token); err != nil {
 		t.Fatalf("logout: %v", err)
 	}
-	if _, err := service.Authenticate(ctx, session.Token); !errors.Is(err, domain.ErrUnauthenticated) {
-		t.Fatalf("authenticate after logout: got %v, want ErrUnauthenticated", err)
+	if _, err := service.Authenticate(ctx, session.Token); !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Fatalf("authenticate after logout: got %v, want auth.ErrUnauthenticated", err)
 	}
 }

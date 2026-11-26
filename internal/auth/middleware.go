@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/SoWieMarkus/narfy-market/internal/domain"
-	"github.com/SoWieMarkus/narfy-market/internal/platform/httpx"
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
 )
 
@@ -25,11 +25,11 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(sessionCookie)
 		if err != nil {
-			httpx.Error(w, r, domain.ErrUnauthenticated)
+			httpx.Error(w, r, ErrUnauthenticated)
 			return
 		}
 		user, err := h.service.Authenticate(r.Context(), cookie.Value)
-		if errors.Is(err, domain.ErrUnauthenticated) {
+		if errors.Is(err, ErrUnauthenticated) {
 			h.clearCookie(w, sessionCookie, "/")
 		}
 		if err != nil {
@@ -44,7 +44,7 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 func RequireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !CurrentUser(r).IsAdmin {
-			httpx.Error(w, r, domain.ErrForbidden)
+			httpx.Error(w, r, ErrForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)

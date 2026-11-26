@@ -12,6 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/narfy-market/internal/domain"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
@@ -86,7 +88,7 @@ func (s *Service) List(ctx context.Context, status *domain.MarketStatus) ([]stor
 func (s *Service) Get(ctx context.Context, id int64) (store.GetMarketWithStatsRow, error) {
 	market, err := s.store.GetMarketWithStats(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return market, domain.ErrMarketNotFound
+		return market, ErrMarketNotFound
 	}
 	return market, err
 }
@@ -161,7 +163,7 @@ func (s *Service) RecentWagers(ctx context.Context, id, viewerID int64) ([]store
 func (s *Service) betsRevealed(ctx context.Context, id int64) (bool, error) {
 	market, err := s.store.GetMarket(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, domain.ErrMarketNotFound
+		return false, ErrMarketNotFound
 	}
 	if err != nil {
 		return false, err
@@ -213,7 +215,7 @@ func (s *Service) createMarket(ctx context.Context, q *store.Queries, createdBy 
 
 func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.Market, error) {
 	if patch.ClosesAt != nil && !patch.ClosesAt.After(s.now()) {
-		return store.Market{}, domain.Invalid("closes_at_in_past", "closing time must be in the future")
+		return store.Market{}, apperr.Invalid("closes_at_in_past", "closing time must be in the future")
 	}
 	if patch.ClosesAt != nil {
 		utc := patch.ClosesAt.UTC()
@@ -258,7 +260,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 
 		market, err := q.GetMarket(ctx, in.MarketID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrMarketNotFound
+			return ErrMarketNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("get market: %w", err)
@@ -275,7 +277,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 
 		balance, err := q.DebitUser(ctx, store.DebitUserParams{ID: in.UserID, Amount: in.Amount})
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrInsufficientFunds
+			return ErrInsufficientFunds
 		}
 		if err != nil {
 			return fmt.Errorf("debit user: %w", err)
@@ -303,7 +305,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 			Stake:    in.Amount,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrGuessLocked
+			return ErrGuessLocked
 		}
 		if err != nil {
 			return fmt.Errorf("update position: %w", err)
@@ -334,27 +336,27 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 
 func (s *Service) validateWager(market store.Market, in PlaceWagerInput) error {
 	if market.Status != domain.MarketStatusOpen || !s.now().Before(market.ClosesAt) {
-		return domain.ErrMarketClosed
+		return ErrMarketClosed
 	}
 	if in.Amount <= 0 {
-		return domain.Invalid("invalid_amount", "you have to bet at least 1 Copium")
+		return apperr.Invalid("invalid_amount", "you have to bet at least 1 Copium")
 	}
 	switch market.Kind {
 	case domain.MarketKindBinary:
 		if in.Side == nil || in.Guess != nil || in.OptionID != nil {
-			return domain.Invalid("side_required", "pick yes or no for this market")
+			return apperr.Invalid("side_required", "pick yes or no for this market")
 		}
 	case domain.MarketKindNumeric:
 		if in.Guess == nil || in.Side != nil || in.OptionID != nil {
-			return domain.Invalid("guess_required", "enter a guess for this market")
+			return apperr.Invalid("guess_required", "enter a guess for this market")
 		}
 	case domain.MarketKindChoice:
 		if in.OptionID == nil || in.Side != nil || in.Guess != nil {
-			return domain.Invalid("option_required", "pick one of the answers for this market")
+			return apperr.Invalid("option_required", "pick one of the answers for this market")
 		}
 	}
 	if in.Guess != nil && (math.IsNaN(*in.Guess) || math.IsInf(*in.Guess, 0)) {
-		return domain.Invalid("invalid_guess", "your guess must be a real number")
+		return apperr.Invalid("invalid_guess", "your guess must be a real number")
 	}
 	return nil
 }
@@ -362,16 +364,16 @@ func (s *Service) validateWager(market store.Market, in PlaceWagerInput) error {
 // ValidateDraft checks the business rules for a new market.
 func (s *Service) ValidateDraft(draft Draft) error {
 	if !draft.Kind.Valid() {
-		return domain.Invalid("invalid_kind", "kind must be binary, numeric or choice")
+		return apperr.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
 	if !draft.ClosesAt.After(s.now()) {
-		return domain.Invalid("closes_at_in_past", "closing time must be in the future")
+		return apperr.Invalid("closes_at_in_past", "closing time must be in the future")
 	}
 	if draft.Kind == domain.MarketKindNumeric && (draft.Tolerance == nil || *draft.Tolerance <= 0) {
-		return domain.Invalid("tolerance_required", "numeric markets need a positive tolerance")
+		return apperr.Invalid("tolerance_required", "numeric markets need a positive tolerance")
 	}
 	if draft.Kind != domain.MarketKindNumeric && draft.Tolerance != nil {
-		return domain.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
+		return apperr.Invalid("tolerance_not_allowed", "only numeric markets have a tolerance")
 	}
 	if _, err := normalizeOptions(draft.Kind, draft.Options); err != nil {
 		return err
@@ -384,12 +386,12 @@ func (s *Service) ValidateDraft(draft Draft) error {
 func normalizeOptions(kind domain.MarketKind, options []string) ([]string, error) {
 	if kind != domain.MarketKindChoice {
 		if len(options) > 0 {
-			return nil, domain.Invalid("options_not_allowed", "only multiple choice markets have answers")
+			return nil, apperr.Invalid("options_not_allowed", "only multiple choice markets have answers")
 		}
 		return nil, nil
 	}
 	if len(options) < minOptions || len(options) > maxOptions {
-		return nil, domain.Invalid("invalid_options",
+		return nil, apperr.Invalid("invalid_options",
 			fmt.Sprintf("multiple choice markets need %d to %d answers", minOptions, maxOptions))
 	}
 	result := make([]string, len(options))
@@ -397,12 +399,12 @@ func normalizeOptions(kind domain.MarketKind, options []string) ([]string, error
 	for i, option := range options {
 		label := strings.TrimSpace(option)
 		if label == "" || utf8.RuneCountInString(label) > maxOptionLength {
-			return nil, domain.Invalid("invalid_options",
+			return nil, apperr.Invalid("invalid_options",
 				fmt.Sprintf("answers must be 1 to %d characters long", maxOptionLength))
 		}
 		key := strings.ToLower(label)
 		if seen[key] {
-			return nil, domain.Invalid("duplicate_option", fmt.Sprintf("the answer %q appears twice", label))
+			return nil, apperr.Invalid("duplicate_option", fmt.Sprintf("the answer %q appears twice", label))
 		}
 		seen[key] = true
 		result[i] = label
@@ -414,7 +416,7 @@ func normalizeOptions(kind domain.MarketKind, options []string) ([]string, error
 func checkOption(ctx context.Context, q *store.Queries, marketID, optionID int64) error {
 	option, err := q.GetMarketOption(ctx, optionID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && option.MarketID != marketID) {
-		return domain.ErrOptionNotFound
+		return ErrOptionNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("get option: %w", err)
@@ -426,13 +428,13 @@ func checkOption(ctx context.Context, q *store.Queries, marketID, optionID int64
 func openMarket(ctx context.Context, q *store.Queries, id int64) (store.Market, error) {
 	market, err := q.GetMarket(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return market, domain.ErrMarketNotFound
+		return market, ErrMarketNotFound
 	}
 	if err != nil {
 		return market, fmt.Errorf("get market: %w", err)
 	}
 	if market.Status != domain.MarketStatusOpen {
-		return market, domain.ErrMarketNotOpen
+		return market, ErrMarketNotOpen
 	}
 	return market, nil
 }
@@ -445,7 +447,7 @@ func replayWager(
 	result *WagerResult,
 ) error {
 	if previous.MarketID != in.MarketID || previous.Amount != in.Amount {
-		return domain.ErrIdempotencyConflict
+		return ErrIdempotencyConflict
 	}
 	user, err := q.GetUser(ctx, in.UserID)
 	if err != nil {

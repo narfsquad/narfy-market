@@ -1147,11 +1147,11 @@ const docTemplate = `{
             "properties": {
                 "field": {
                     "type": "string",
-                    "example": "amount"
+                    "example": "title"
                 },
                 "message": {
                     "type": "string",
-                    "example": "must be greater than 0"
+                    "example": "is required"
                 }
             }
         },
@@ -1169,11 +1169,11 @@ const docTemplate = `{
             "properties": {
                 "code": {
                     "type": "string",
-                    "example": "market_closed"
+                    "example": "name_taken"
                 },
                 "detail": {
                     "type": "string",
-                    "example": "this market no longer accepts bets"
+                    "example": "this name is already taken"
                 },
                 "errors": {
                     "type": "array",
@@ -1183,7 +1183,7 @@ const docTemplate = `{
                 },
                 "instance": {
                     "type": "string",
-                    "example": "/api/v1/markets/1/wagers"
+                    "example": "/api/v1/items"
                 },
                 "requestId": {
                     "description": "RequestID correlates the response with server logs.",

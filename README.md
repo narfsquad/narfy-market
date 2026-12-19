@@ -30,7 +30,7 @@ narfy-market/
 ├── monitoring/           Prometheus config, alert rules, Grafana dashboard
 ├── deploy/               Dockerfiles for the backend and website images
 ├── dev/                  local Docker Compose stack
-└── .github/              CI, release and PR title workflows
+└── .github/              CI and PR title workflows
 ```
 
 ### How the backend packages depend on each other
@@ -136,7 +136,8 @@ make test
 ```
 
 Service tests run against a real SQLite database (a fresh file per test, nothing to set up),
-including a concurrency test that fires 25 parallel bets at a 1000 Copium balance.
+including a concurrency test that fires 25 parallel bets at a 1000 Copium balance. An
+end-to-end test in `internal/app` drives the API over HTTP, from login to payout.
 
 ### Metrics
 
@@ -165,16 +166,11 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
   detector. Website: oxfmt, oxlint (type aware), tsc, vitest, build. Docker
   images are built on PRs and pushed to GHCR on `main` (`:main`, `:sha-…`).
   `CI OK` is the single required status check for branch protection.
-- **Release** (`release.yml`): runs only after CI succeeded on `main`.
-  [release-please](https://github.com/googleapis/release-please) keeps a release PR
-  with the changelog up to date. Merging it tags `vX.Y.Z`, publishes semver images
-  (with SBOM + provenance).
 - **PR titles** must follow [Conventional Commits](https://www.conventionalcommits.org)
-  (`feat(website): …`), since squash merges feed the changelog.
+  (`feat(website): …`), since squash merges use them as the commit message.
 - **Renovate** groups and automerges safe updates, including the tool versions in CI.
 
 ### Repository setup checklist
 
 1. Branch protection on `main`: require PRs, squash merge only, required check `CI OK`.
 2. Install the [Renovate app](https://github.com/apps/renovate).
-3. Optional: `RELEASE_PLEASE_TOKEN` secret (PAT / app token) so release PRs trigger CI.

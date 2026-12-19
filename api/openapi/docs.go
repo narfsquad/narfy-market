@@ -1422,15 +1422,6 @@ const docTemplate = `{
         "market.PortfolioPositionResponse": {
             "type": "object",
             "properties": {
-                "PublicStatus": {
-                    "type": "string",
-                    "enum": [
-                        "open",
-                        "closed",
-                        "resolved",
-                        "cancelled"
-                    ]
-                },
                 "closesAt": {
                     "type": "string"
                 },
@@ -1446,6 +1437,15 @@ const docTemplate = `{
                         "binary",
                         "numeric",
                         "choice"
+                    ]
+                },
+                "marketStatus": {
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "closed",
+                        "resolved",
+                        "cancelled"
                     ]
                 },
                 "marketTitle": {

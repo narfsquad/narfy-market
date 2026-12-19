@@ -1,7 +1,7 @@
 name: PR title
 
-# PRs are squash merged, so the title becomes the commit message that
-# release-please turns into the changelog. Enforce Conventional Commits.
+# PRs are squash merged, so the title becomes the commit message on
+# main. Enforce Conventional Commits.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened]

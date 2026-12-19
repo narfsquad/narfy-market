@@ -221,13 +221,6 @@ definitions:
     type: object
   market.PortfolioPositionResponse:
     properties:
-      PublicStatus:
-        enum:
-        - open
-        - closed
-        - resolved
-        - cancelled
-        type: string
       closesAt:
         type: string
       guess:
@@ -239,6 +232,13 @@ definitions:
         - binary
         - numeric
         - choice
+        type: string
+      marketStatus:
+        enum:
+        - open
+        - closed
+        - resolved
+        - cancelled
         type: string
       marketTitle:
         type: string

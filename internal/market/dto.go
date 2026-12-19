@@ -108,7 +108,7 @@ type PortfolioPositionResponse struct {
 	MarketID         int64     `json:"marketId"`
 	MarketTitle      string    `json:"marketTitle"`
 	MarketKind       string    `json:"marketKind"   enums:"binary,numeric,choice"`
-	MarketStatus     string    `json:"PublicStatus" enums:"open,closed,resolved,cancelled"`
+	MarketStatus     string    `json:"marketStatus" enums:"open,closed,resolved,cancelled"`
 	ClosesAt         time.Time `json:"closesAt"`
 	Unit             *string   `json:"unit"`
 	Side             *string   `json:"side" enums:"yes,no"`

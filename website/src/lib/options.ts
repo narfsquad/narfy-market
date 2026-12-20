@@ -15,6 +15,21 @@ const palette = [
   '#818cf8', // indigo
   '#e879f9', // fuchsia
   '#94a3b8', // slate
+  '#0891b2', // dark cyan
+  '#fef08a', // pale yellow
+  '#d8b4fe', // lavender
+  '#b45309', // brown
+  '#2563eb', // blue
+  '#fbcfe8', // pale pink
+  '#4d7c0f', // olive
+  '#99f6e4', // mint
+  '#a21caf', // plum
+  '#fed7aa', // peach
+  '#bae6fd', // pale sky
+  '#ca8a04', // mustard
+  '#be185d', // raspberry
+  '#0f766e', // dark teal
+  '#f4f4f5', // white
 ] as const
 
 /** Stable colour for the answer at `index` (its display position). */

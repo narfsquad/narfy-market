@@ -7,7 +7,7 @@ import type { MarketDraft, MarketKind } from '@/api/types'
 import { Button, Field, inputClass } from './ui'
 
 const MIN_OPTIONS = 2
-const MAX_OPTIONS = 10
+const MAX_OPTIONS = 25
 
 const kinds: { kind: MarketKind; label: string; placeholder: string }[] = [
   {

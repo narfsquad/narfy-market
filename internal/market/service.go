@@ -22,7 +22,7 @@ import (
 const (
 	recentWagerLimit = 50
 	minOptions       = 2
-	maxOptions       = 10
+	maxOptions       = 25
 	maxOptionLength  = 80
 )
 

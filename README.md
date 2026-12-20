@@ -1,6 +1,6 @@
 # narfy-market
 
-The prediction market of the **Narfsquad ebacklash international giming e.V.**
+The prediction market of the **Narfsquad ebacklash International Gaming Germany e.V.**
 Log in with Discord, get **Copium** (the house currency), and bet on what the
 new year brings.
 

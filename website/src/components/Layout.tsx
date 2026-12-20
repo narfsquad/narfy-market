@@ -70,7 +70,7 @@ export function Layout() {
       </main>
 
       <footer className="border-t border-white/6 py-6 text-center text-xs text-zinc-500">
-        Narfsquad ebacklash international giming e.V. · Copium has no monetary value. Cope
+        Narfsquad ebacklash International Gaming Germany e.V. · Copium has no monetary value. Cope
         responsibly.
       </footer>
     </div>

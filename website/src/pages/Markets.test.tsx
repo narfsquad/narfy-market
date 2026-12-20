@@ -3,38 +3,23 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
 import type { Market } from '@/api/types'
+import { baseMarket } from '@/test/fixtures'
 import { mockFetch, renderWithQuery } from '@/test/utils'
 
 import { Markets } from './Markets'
 
-const base: Market = {
-  id: 0,
-  kind: 'binary',
-  status: 'open',
-  title: '',
-  description: '',
-  unit: null,
-  tolerance: null,
-  closesAt: '2030-01-01T00:00:00Z',
-  resolvedOutcome: null,
-  resolvedValue: null,
-  resolvedOptionId: null,
-  resolutionNote: null,
-  resolvedAt: null,
-  createdAt: '2029-01-01T00:00:00Z',
-  pool: { total: 0, yes: 0, no: 0, yesProbability: 0.5, participants: 0 },
-  freeStake: 0,
-  hasBet: false,
-  tags: [],
-  options: [],
-}
-
 const markets: Market[] = [
-  { ...base, id: 1, title: 'Already bet', hasBet: true, tags: ['gaming'] },
-  { ...base, id: 2, title: 'Not bet yet' },
-  { ...base, id: 3, title: 'Waiting', status: 'closed' },
-  { ...base, id: 4, title: 'Old', status: 'resolved', resolvedAt: '2029-02-01T00:00:00Z' },
-  { ...base, id: 5, title: 'Recent', status: 'cancelled', resolvedAt: '2029-03-01T00:00:00Z' },
+  { ...baseMarket, id: 1, title: 'Already bet', hasBet: true, tags: ['gaming'] },
+  { ...baseMarket, id: 2, title: 'Not bet yet' },
+  { ...baseMarket, id: 3, title: 'Waiting', status: 'closed' },
+  { ...baseMarket, id: 4, title: 'Old', status: 'resolved', resolvedAt: '2029-02-01T00:00:00Z' },
+  {
+    ...baseMarket,
+    id: 5,
+    title: 'Recent',
+    status: 'cancelled',
+    resolvedAt: '2029-03-01T00:00:00Z',
+  },
 ]
 
 const titles = (container: HTMLElement) =>

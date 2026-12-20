@@ -9,6 +9,7 @@ import type {
   List,
   Market,
   MarketDraft,
+  MarketPatch,
   MarketRequest,
   PlaceWagerResult,
   PortfolioPosition,
@@ -239,7 +240,7 @@ export function useCreateMarket() {
 }
 
 export function useUpdateMarket() {
-  return useAdminMutation(({ id, ...body }: { id: number; tags: string[] }) =>
+  return useAdminMutation(({ id, ...body }: MarketPatch & { id: number }) =>
     api<Market>(`/admin/markets/${id}`, { method: 'PATCH', body }),
   )
 }

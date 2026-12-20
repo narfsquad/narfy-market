@@ -39,6 +39,11 @@ function toLocalInput(iso: string | null | undefined) {
 interface Props {
   initial?: Partial<MarketDraft>
   requireClosesAt?: boolean
+  /** The market is live already: its kind and answers are fixed. */
+  live?: boolean
+  /** Changing the tolerance would change the payouts of placed bets. */
+  lockTolerance?: boolean
+  closesAtHint?: string
   submitLabel: string
   loading?: boolean
   onSubmit: (draft: MarketDraft) => void
@@ -48,6 +53,9 @@ interface Props {
 export function MarketForm({
   initial,
   requireClosesAt = false,
+  live = false,
+  lockTolerance = false,
+  closesAtHint,
   submitLabel,
   loading,
   onSubmit,
@@ -81,21 +89,23 @@ export function MarketForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink-950/60 p-1">
-        {kinds.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            onClick={() => setKind(k.kind)}
-            className={clsx(
-              'rounded-lg px-1 py-2 text-sm font-semibold focus-ring transition',
-              kind === k.kind ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
-            )}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
+      {!live && (
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink-950/60 p-1">
+          {kinds.map((k) => (
+            <button
+              key={k.kind}
+              type="button"
+              onClick={() => setKind(k.kind)}
+              className={clsx(
+                'rounded-lg px-1 py-2 text-sm font-semibold focus-ring transition',
+                kind === k.kind ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
+              )}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <Field label="Question">
         <input
@@ -118,7 +128,7 @@ export function MarketForm({
         />
       </Field>
 
-      {kind === 'choice' && (
+      {kind === 'choice' && !live && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-medium text-zinc-300">
             Answers{' '}
@@ -175,7 +185,14 @@ export function MarketForm({
               maxLength={16}
             />
           </Field>
-          <Field label="Tolerance" hint="Off by this much = half the payout weight">
+          <Field
+            label="Tolerance"
+            hint={
+              lockTolerance
+                ? 'Locked, there are bets already'
+                : 'Off by this much = half the payout weight'
+            }
+          >
             <input
               className={inputClass}
               type="number"
@@ -184,6 +201,8 @@ export function MarketForm({
               value={tolerance}
               onChange={(e) => setTolerance(e.target.value)}
               placeholder="500"
+              required={live}
+              disabled={lockTolerance}
             />
           </Field>
         </div>
@@ -191,7 +210,10 @@ export function MarketForm({
 
       <TagsField value={tags} onChange={setTags} />
 
-      <Field label="Betting closes" hint={requireClosesAt ? undefined : 'Optional, admins decide'}>
+      <Field
+        label="Betting closes"
+        hint={closesAtHint ?? (requireClosesAt ? undefined : 'Optional, admins decide')}
+      >
         <input
           className={inputClass}
           type="datetime-local"

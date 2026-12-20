@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { Check, Gavel, Pencil, Plus, Tag as TagIcon, X } from 'lucide-react'
+import { Check, Gavel, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -14,12 +14,12 @@ import {
   useMarkets,
   useRejectMarketRequest,
   useResolveMarket,
-  useUpdateMarket,
   useUpdateMarketRequest,
 } from '@/api/hooks'
 import type { Market, MarketRequest, Side } from '@/api/types'
+import { EditMarketDialog } from '@/components/EditMarketDialog'
 import { MarketForm } from '@/components/MarketForm'
-import { Tag, TagsField } from '@/components/tags'
+import { Tag } from '@/components/tags'
 import {
   Avatar,
   Button,
@@ -32,7 +32,6 @@ import {
 } from '@/components/ui'
 import { formatDate, formatRelative } from '@/lib/format'
 import { optionColor } from '@/lib/options'
-import { parseTags } from '@/lib/tags'
 
 const onError = (err: Error) =>
   toast.error(err instanceof ApiError ? err.description : 'Something went wrong')
@@ -212,7 +211,7 @@ function RequestCard({ request }: { request: MarketRequest }) {
 function ResolveQueue() {
   const { data: markets = [] } = useMarkets()
   const [selected, setSelected] = useState<Market | null>(null)
-  const [tagging, setTagging] = useState<Market | null>(null)
+  const [editing, setEditing] = useState<Market | null>(null)
   const unresolved = markets
     .filter((m) => m.status === 'open' || m.status === 'closed')
     .toSorted((a, b) => a.closesAt.localeCompare(b.closesAt))
@@ -226,8 +225,8 @@ function ResolveQueue() {
             <StatusBadge status={m.status} />
             <span className="min-w-40 flex-1 font-medium">{m.title}</span>
             <Copium amount={m.pool.total} className="text-sm text-zinc-300" />
-            <Button size="sm" variant="ghost" onClick={() => setTagging(m)}>
-              <TagIcon className="size-4" /> Tags
+            <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
+              <Pencil className="size-4" /> Edit
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setSelected(m)}>
               <Gavel className="size-4" /> Settle
@@ -236,39 +235,8 @@ function ResolveQueue() {
         ))}
       </div>
       {selected && <ResolveDialog market={selected} onClose={() => setSelected(null)} />}
-      {tagging && <TagsDialog market={tagging} onClose={() => setTagging(null)} />}
+      {editing && <EditMarketDialog market={editing} onClose={() => setEditing(null)} />}
     </>
-  )
-}
-
-function TagsDialog({ market, onClose }: { market: Market; onClose: () => void }) {
-  const [tags, setTags] = useState(market.tags.join(', '))
-  const update = useUpdateMarket()
-  return (
-    <Modal open onClose={onClose} title="Edit tags">
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          update.mutate(
-            { id: market.id, tags: parseTags(tags) },
-            {
-              onSuccess: () => {
-                toast.success('Tags saved')
-                onClose()
-              },
-              onError,
-            },
-          )
-        }}
-      >
-        <p className="font-medium">{market.title}</p>
-        <TagsField value={tags} onChange={setTags} />
-        <Button type="submit" loading={update.isPending}>
-          Save tags
-        </Button>
-      </form>
-    </Modal>
   )
 }
 

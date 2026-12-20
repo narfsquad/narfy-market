@@ -178,6 +178,9 @@ export interface Problem {
   errors?: { field: string; message: string }[]
 }
 
+/** Fields of an unsettled market that can still change. Missing ones are kept. */
+export type MarketPatch = Partial<Omit<MarketDraft, 'kind' | 'options'>>
+
 export interface MarketDraft {
   kind: MarketKind
   title: string

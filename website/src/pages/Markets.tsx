@@ -44,6 +44,23 @@ export function Markets() {
   const waiting = visible.filter((m) => m.status === 'closed').toSorted(sort.compare)
   const history = visible.toSorted(sort.compare)
 
+  const sortSelect = (
+    <label className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap text-zinc-400">
+      Sort by
+      <select
+        className={clsx(inputClass, 'w-auto scheme-dark')}
+        value={sort.id}
+        onChange={(e) => setParam('sort', e.target.value === sorts[0].id ? null : e.target.value)}
+      >
+        {sorts.map((s) => (
+          <option key={s.id} value={s.id} className="bg-ink-850">
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
       <section className="flex flex-col gap-6">
@@ -52,11 +69,9 @@ export function Markets() {
             <h1 className="font-display text-3xl font-bold tracking-tight">
               {showHistory ? 'History' : `Hey ${me?.displayName ?? 'there'} 👋`}
             </h1>
-            <p className="mt-1 text-zinc-400">
-              {showHistory
-                ? 'Every market that was resolved or cancelled.'
-                : "What's your read on the year ahead?"}
-            </p>
+            {showHistory && (
+              <p className="mt-1 text-zinc-400">Every market that was resolved or cancelled.</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -70,41 +85,28 @@ export function Markets() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
-              {tags
-                .toSorted((a, b) => a.localeCompare(b))
-                .map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={tag === activeTag}
-                    onClick={() => setParam('tag', tag === activeTag ? null : tag)}
-                    className="rounded-md focus-ring transition hover:brightness-125"
-                  >
-                    <Tag name={tag} active={tag === activeTag} />
-                  </button>
-                ))}
-            </div>
-          )}
-          <label className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap text-zinc-400">
-            Sort by
-            <select
-              className={clsx(inputClass, 'w-auto scheme-dark')}
-              value={sort.id}
-              onChange={(e) =>
-                setParam('sort', e.target.value === sorts[0].id ? null : e.target.value)
-              }
-            >
-              {sorts.map((s) => (
-                <option key={s.id} value={s.id} className="bg-ink-850">
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        {(tags.length > 0 || showHistory) && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+                {tags
+                  .toSorted((a, b) => a.localeCompare(b))
+                  .map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={tag === activeTag}
+                      onClick={() => setParam('tag', tag === activeTag ? null : tag)}
+                      className="rounded-md focus-ring transition hover:brightness-125"
+                    >
+                      <Tag name={tag} active={tag === activeTag} />
+                    </button>
+                  ))}
+              </div>
+            )}
+            {showHistory && sortSelect}
+          </div>
+        )}
 
         {isPending ? (
           <Spinner />
@@ -112,7 +114,7 @@ export function Markets() {
           <MarketGrid markets={history} empty={<EmptyState title="No settled markets yet" />} />
         ) : (
           <>
-            <MarketSection title="Open" count={open.length}>
+            <MarketSection title="Open" count={open.length} action={sortSelect}>
               <MarketGrid
                 markets={open}
                 empty={
@@ -139,18 +141,23 @@ export function Markets() {
 function MarketSection({
   title,
   count,
+  action,
   children,
 }: {
   title: string
   count: number
+  action?: ReactNode
   children: ReactNode
 }) {
   return (
     <section className="flex flex-col gap-4" aria-label={title}>
-      <h2 className="font-display text-xl font-semibold">
-        {title}
-        <span className="ml-2 text-sm font-medium text-zinc-500 tabular-nums">{count}</span>
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold">
+          {title}
+          <span className="ml-2 text-sm font-medium text-zinc-500 tabular-nums">{count}</span>
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   )

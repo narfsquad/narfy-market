@@ -1,9 +1,10 @@
 import { clsx } from 'clsx'
-import { Link } from 'react-router'
+import { LogOut } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
 
-import { useLedger, useMe, useMyRequests, usePortfolio } from '@/api/hooks'
+import { useLedger, useLogout, useMe, useMyRequests, usePortfolio } from '@/api/hooks'
 import type { LedgerEntry } from '@/api/types'
-import { Copium, EmptyState, Spinner, StatusBadge } from '@/components/ui'
+import { Avatar, Button, Copium, EmptyState, Spinner, StatusBadge } from '@/components/ui'
 import { formatRelative, formatValue } from '@/lib/format'
 
 const reasonLabels: Record<LedgerEntry['reason'], string> = {
@@ -19,6 +20,8 @@ export function Portfolio() {
   const { data: positions, isPending } = usePortfolio()
   const { data: ledger = [] } = useLedger()
   const { data: requests = [] } = useMyRequests()
+  const logout = useLogout()
+  const navigate = useNavigate()
 
   const atStake =
     positions
@@ -32,6 +35,24 @@ export function Portfolio() {
 
   return (
     <div className="flex flex-col gap-8">
+      {me && (
+        <div className="flex items-center gap-4">
+          <Avatar name={me.displayName} url={me.avatarUrl} size="lg" />
+          <h1 className="min-w-0 flex-1 truncate font-display text-3xl font-bold tracking-tight">
+            {me.displayName}
+          </h1>
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            loading={logout.isPending}
+            onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/') })}
+          >
+            {!logout.isPending && <LogOut className="size-4" />}
+            Log out
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Balance" value={<Copium amount={me?.balance ?? 0} />} />
         <Stat label="In live markets" value={<Copium amount={atStake} />} />

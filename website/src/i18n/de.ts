@@ -39,6 +39,7 @@ export const de: Translation = {
     intro:
       'Der Prognosemarkt des Narfsquads. Wette darauf, was das neue Jahr bringt, leg nach, wenn du an dein Glück glaubst, und cope, wenn es schiefgeht.',
     discord: 'Weiter mit Discord',
+    coin: 'Eine rotierende Copium-Münze',
     features: {
       bet: {
         title: 'Wette auf die Zukunft',

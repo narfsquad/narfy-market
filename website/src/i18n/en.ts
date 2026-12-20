@@ -37,6 +37,7 @@ export const en = {
     intro:
       "The prediction market of the Narfsquad. Bet on what the new year brings, top up when you feel lucky and cope when you don't.",
     discord: 'Continue with Discord',
+    coin: 'A spinning Copium coin',
     features: {
       bet: {
         title: 'Bet on the future',

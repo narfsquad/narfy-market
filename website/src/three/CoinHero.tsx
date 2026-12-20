@@ -1,6 +1,7 @@
 import { Float, Sparkles } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MathUtils, type Group, type Mesh } from 'three'
 
 import { createCoinAssets } from './coin'
@@ -66,12 +67,13 @@ function OrbitingCoins({ count = 7 }: { count?: number }) {
 
 /** The spinning Copium coin on the landing page. */
 export default function CoinHero() {
+  const { t } = useTranslation()
   return (
     <Canvas
       camera={{ position: [0, 0, 7], fov: 40 }}
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
-      aria-label="A spinning Copium coin"
+      aria-label={t('landing.coin')}
     >
       <ambientLight intensity={0.4} />
       <directionalLight position={[4, 5, 6]} intensity={2.2} />

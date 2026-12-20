@@ -32,26 +32,10 @@ export const en = {
   requestStatus: { pending: 'pending', approved: 'approved', rejected: 'rejected' },
   kind: { binary: 'Yes / No', numeric: 'Guess the number', choice: 'Multiple choice' },
   landing: {
-    badge: 'Predictions 2027',
-    headline: 'Put your <copium>Copium</copium> where your mouth is.',
-    intro:
-      "The prediction market of the Narfsquad. Bet on what the new year brings, top up when you feel lucky and cope when you don't.",
+    headline: 'Screw sports betting.',
+    intro: 'Real men bet on <name>narfy.market</name>!',
     discord: 'Continue with Discord',
     coin: 'A spinning Copium coin',
-    features: {
-      bet: {
-        title: 'Bet on the future',
-        text: 'Yes/No predictions and number guesses about everything that will go wrong next year.',
-      },
-      closer: {
-        title: 'Closer is better',
-        text: 'For number guesses, the closer you are, the bigger your share of the pot.',
-      },
-      fair: {
-        title: 'Fair settlement',
-        text: 'Winners split the pool. Every coin is accounted for in an append-only ledger.',
-      },
-    },
     loginErrors: {
       denied: 'Discord login was cancelled.',
       invalid_state: 'Login expired, please try again.',
@@ -151,7 +135,7 @@ export const en = {
     placeholder: {
       binary: 'Will Jonas finally finish his bachelor thesis?',
       choice: 'Who shows up last to the next LAN party?',
-      numeric: 'How much will Max pay for lawyers in 2027?',
+      numeric: 'How much will Max pay for lawyers this year?',
     },
     question: 'Question',
     details: 'Details & resolution rules',
@@ -173,8 +157,7 @@ export const en = {
   },
   suggest: {
     title: 'Suggest a prediction',
-    intro:
-      'Got a hot take about the next year? Submit it and an admin will review it before it goes live.',
+    intro: 'Got a hot take? Submit it and an admin will review it before it goes live.',
     submit: 'Submit for review',
     success: 'Suggestion submitted! The admins will take a look.',
     failed: 'Could not submit',

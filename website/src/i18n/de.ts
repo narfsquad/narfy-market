@@ -29,31 +29,15 @@ export const de: Translation = {
     open: 'Live',
     closed: 'Wartet auf Ergebnis',
     resolved: 'Aufgelöst',
-    cancelled: 'Abgebrochen',
+    cancelled: 'Abgesagt',
   },
   requestStatus: { pending: 'offen', approved: 'angenommen', rejected: 'abgelehnt' },
   kind: { binary: 'Ja / Nein', numeric: 'Zahl schätzen', choice: 'Mehrere Antworten' },
   landing: {
-    badge: 'Vorhersagen 2027',
-    headline: 'Lass dein <copium>Copium</copium> sprechen.',
-    intro:
-      'Der Prognosemarkt des Narfsquads. Wette darauf, was das neue Jahr bringt, leg nach, wenn du an dein Glück glaubst, und cope, wenn es schiefgeht.',
+    headline: 'Scheiß auf Sportwetten.',
+    intro: 'Wahre Männer wetten auf <name>narfy.market</name>!',
     discord: 'Weiter mit Discord',
     coin: 'Eine rotierende Copium-Münze',
-    features: {
-      bet: {
-        title: 'Wette auf die Zukunft',
-        text: 'Ja/Nein-Vorhersagen und Schätzfragen zu allem, was nächstes Jahr schiefgehen wird.',
-      },
-      closer: {
-        title: 'Näher dran ist besser',
-        text: 'Bei Schätzfragen gilt: Je näher du dran bist, desto größer ist dein Anteil am Pool.',
-      },
-      fair: {
-        title: 'Faire Abrechnung',
-        text: 'Die Gewinner teilen sich den Pool. Jede Münze wird lückenlos verbucht.',
-      },
-    },
     loginErrors: {
       denied: 'Der Discord-Login wurde abgebrochen.',
       invalid_state: 'Der Login ist abgelaufen, bitte versuch es noch einmal.',
@@ -73,7 +57,7 @@ export const de: Translation = {
     greeting: 'Hey {{name}} 👋',
     greetingFallback: 'du',
     history: 'Verlauf',
-    historyIntro: 'Alle Märkte, die aufgelöst oder abgebrochen wurden.',
+    historyIntro: 'Alle Märkte, die aufgelöst oder abgesagt wurden.',
     historyEmpty: 'Noch keine abgeschlossenen Märkte',
     backToOpen: 'Zurück zu offenen Märkten',
     sortBy: 'Sortieren nach',
@@ -110,7 +94,7 @@ export const de: Translation = {
     toleranceHint:
       'Ein Tipp, der so weit daneben liegt, zählt bei der Auszahlung halb so viel wie ein perfekter Tipp',
     cancelled:
-      'Dieser Markt wurde abgebrochen. Alle Einsätze wurden erstattet, außer den Gratis-Einsätzen.',
+      'Dieser Markt wurde abgesagt. Alle Einsätze wurden erstattet, außer den Gratis-Einsätzen.',
     noBets: 'Noch keine Wetten. Mach den Anfang!',
     noGuesses: 'Noch keine Tipps. Mach den Anfang!',
     crowd: 'Was die anderen schätzen',
@@ -157,7 +141,7 @@ export const de: Translation = {
     placeholder: {
       binary: 'Wird Jonas endlich mit seiner Bachelorarbeit fertig?',
       choice: 'Wer kommt als Letztes zur nächsten LAN-Party?',
-      numeric: 'Wie viel zahlt Max 2027 für Anwälte?',
+      numeric: 'Wie viel zahlt Max dieses Jahr für Anwälte?',
     },
     question: 'Frage',
     details: 'Details & Auflösungsregeln',
@@ -179,8 +163,7 @@ export const de: Translation = {
   },
   suggest: {
     title: 'Vorhersage vorschlagen',
-    intro:
-      'Du hast eine steile These zum nächsten Jahr? Reich sie ein, ein Admin prüft sie, bevor sie live geht.',
+    intro: 'Du hast eine steile These? Reich sie ein, ein Admin prüft sie, bevor sie live geht.',
     submit: 'Zur Prüfung einreichen',
     success: 'Vorschlag eingereicht! Die Admins schauen ihn sich an.',
     failed: 'Einreichen fehlgeschlagen',
@@ -237,7 +220,7 @@ export const de: Translation = {
     noteSource: 'Quelle / Beweis',
     payoutWarning: 'Dabei werden <amount/> ausgezahlt. Das lässt sich nicht rückgängig machen.',
     cancelMarket: 'Absagen & erstatten',
-    cancelled: 'Markt abgebrochen, alle Einsätze erstattet',
+    cancelled: 'Markt abgesagt, alle Einsätze erstattet',
     resolve: 'Auflösen',
     resolved: 'Aufgelöst und ausgezahlt!',
     newMarket: 'Neuer Markt',

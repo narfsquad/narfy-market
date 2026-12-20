@@ -1,8 +1,7 @@
 # narfy-market
 
 The prediction market of the **Narfsquad ebacklash International Gaming Germany e.V.**
-Log in with Discord, get **Copium** (the house currency), and bet on what the
-new year brings.
+Log in with Discord, get **Copium** (the house currency), and bet on anything.
 
 - **Yes / No markets** – pari-mutuel: the winning side splits the whole pool by stake.
 - **Guess-the-number markets** – everybody locks in a guess. The pool is split by

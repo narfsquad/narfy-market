@@ -1,4 +1,4 @@
-import { ArrowRight, Gavel, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { lazy, Suspense, useState, type SubmitEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -20,12 +20,6 @@ function DiscordIcon() {
   )
 }
 
-const features = [
-  { icon: TrendingUp, id: 'bet' },
-  { icon: Sparkles, id: 'closer' },
-  { icon: Gavel, id: 'fair' },
-] as const
-
 export function Landing() {
   const { t } = useTranslation()
   const { data: me } = useMe()
@@ -42,17 +36,18 @@ export function Landing() {
       </div>
       <div className="mx-auto grid min-h-dvh max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2">
         <div className="relative z-10 flex flex-col gap-7">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-zinc-300">
-            <CopiumIcon className="size-4" /> Narfsquad · {t('landing.badge')}
-          </span>
           <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl lg:text-7xl">
+            {t('landing.headline')}
+          </h1>
+          <p className="max-w-lg text-2xl font-medium text-zinc-300">
             <Trans
               t={t}
-              i18nKey="landing.headline"
-              components={{ copium: <span className="animate-shine text-gradient" /> }}
+              i18nKey="landing.intro"
+              components={{
+                name: <span className="animate-shine text-gradient font-display font-bold" />,
+              }}
             />
-          </h1>
-          <p className="max-w-lg text-lg text-zinc-400">{t('landing.intro')}</p>
+          </p>
 
           {loginError && (
             <p className="w-fit rounded-xl border border-no/30 bg-no/10 px-4 py-2 text-sm text-no">
@@ -77,23 +72,20 @@ export function Landing() {
 
         <div className="relative h-[22rem] sm:h-[28rem] lg:h-[36rem]">
           <div className="absolute inset-10 rounded-full bg-amber-400/10 blur-3xl" />
-          <Suspense fallback={<CopiumIcon className="m-auto size-40 animate-float" />}>
-            <CoinHero />
+          <Suspense
+            fallback={
+              <div className="grid h-full place-items-center">
+                <CopiumIcon className="size-40 animate-float" />
+              </div>
+            }
+          >
+            {/* Bigger than its column, so orbiting coins are not cut off at its edge. */}
+            <div className="absolute -inset-1/3">
+              <CoinHero />
+            </div>
           </Suspense>
         </div>
       </div>
-
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-20 sm:grid-cols-3">
-        {features.map(({ icon: Icon, id }) => (
-          <div key={id} className="card p-6">
-            <Icon className="mb-3 size-6 text-copium" />
-            <h2 className="font-display text-lg font-semibold">
-              {t(`landing.features.${id}.title`)}
-            </h2>
-            <p className="mt-1 text-sm text-zinc-400">{t(`landing.features.${id}.text`)}</p>
-          </div>
-        ))}
-      </section>
     </div>
   )
 }

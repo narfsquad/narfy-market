@@ -4,21 +4,8 @@
     {
       "name": "website",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "--prefix",
-        "website",
-        "run",
-        "dev"
-      ],
+      "runtimeArgs": ["--prefix", "website", "run", "dev"],
       "port": 5173
-    },
-    {
-      "name": "i18n-test",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "C:/Users/wiema/AppData/Local/Temp/claude/s/120720617873/scratchpad/dev.mjs"
-      ],
-      "port": 5199
     }
   ]
 }

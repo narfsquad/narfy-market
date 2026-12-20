@@ -33,7 +33,7 @@ function OrbitingCoins({ count = 7 }: { count?: number }) {
     () =>
       Array.from({ length: count }, (_, i) => ({
         angle: (i / count) * Math.PI * 2,
-        radius: 2.6 + (i % 3) * 0.35,
+        radius: 2 + (i % 3) * 0.2,
         height: ((i % 4) - 1.5) * 0.45,
         scale: 0.18 + (i % 3) * 0.06,
       })),
@@ -70,7 +70,8 @@ export default function CoinHero() {
   const { t } = useTranslation()
   return (
     <Canvas
-      camera={{ position: [0, 0, 7], fov: 40 }}
+      // Wide enough for the whole orbit of the small coins, see OrbitingCoins.
+      camera={{ position: [0, 0, 7], fov: 62 }}
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
       aria-label={t('landing.coin')}

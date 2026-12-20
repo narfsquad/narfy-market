@@ -95,6 +95,12 @@ definitions:
           type: string
         maxItems: 25
         type: array
+      tags:
+        description: Tags are up to 5 labels, stored in lower case.
+        items:
+          type: string
+        maxItems: 5
+        type: array
       title:
         maxLength: 140
         minLength: 3
@@ -144,6 +150,12 @@ definitions:
         items:
           type: string
         maxItems: 25
+        type: array
+      tags:
+        description: Tags are up to 5 labels, stored in lower case.
+        items:
+          type: string
+        maxItems: 5
         type: array
       title:
         maxLength: 140
@@ -337,6 +349,9 @@ definitions:
           FreeStake is how much of the caller's next bet the house pays. It only
           covers the first bet in a market, so it is 0 afterwards.
         type: integer
+      hasBet:
+        description: HasBet is true when the caller has a stake in this market.
+        type: boolean
       id:
         type: integer
       kind:
@@ -374,6 +389,10 @@ definitions:
         - resolved
         - cancelled
         type: string
+      tags:
+        items:
+          type: string
+        type: array
       title:
         type: string
       tolerance:
@@ -419,6 +438,10 @@ definitions:
         - approved
         - rejected
         type: string
+      tags:
+        items:
+          type: string
+        type: array
       title:
         type: string
       tolerance:
@@ -433,6 +456,12 @@ definitions:
       description:
         maxLength: 5000
         type: string
+      tags:
+        description: Tags replaces all tags, an empty list removes them.
+        items:
+          type: string
+        maxItems: 5
+        type: array
       title:
         maxLength: 140
         minLength: 3
@@ -461,6 +490,12 @@ definitions:
         items:
           type: string
         maxItems: 25
+        type: array
+      tags:
+        description: Tags replaces all tags, an empty list removes them.
+        items:
+          type: string
+        maxItems: 5
         type: array
       title:
         maxLength: 140

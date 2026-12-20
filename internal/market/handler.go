@@ -85,7 +85,7 @@ func (h *Handler) listMarkets(w http.ResponseWriter, r *http.Request) {
 	items := make([]Response, len(rows))
 	for i, row := range rows {
 		free := h.service.FreeStake(row.ViewerHasBet)
-		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, options[row.Market.ID], now)
+		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, row.ViewerHasBet, options[row.Market.ID], now)
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[Response]{Items: items})
 }
@@ -347,6 +347,7 @@ func (h *Handler) createMarket(w http.ResponseWriter, r *http.Request) {
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
 		Options:     body.Options,
+		Tags:        body.Tags,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {
@@ -468,5 +469,5 @@ func (h *Handler) respondMarket(w http.ResponseWriter, r *http.Request, id int64
 		return
 	}
 	free := h.service.FreeStake(row.ViewerHasBet)
-	httpx.JSON(w, status, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, options[id], h.now()))
+	httpx.JSON(w, status, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, row.ViewerHasBet, options[id], h.now()))
 }

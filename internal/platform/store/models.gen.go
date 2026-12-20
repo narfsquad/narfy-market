@@ -39,6 +39,7 @@ type Market struct {
 	CreatedBy        *int64
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	Tags             string
 }
 
 type MarketOption struct {
@@ -65,6 +66,7 @@ type MarketRequest struct {
 	MarketID    *int64
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Tags        string
 }
 
 type Position struct {

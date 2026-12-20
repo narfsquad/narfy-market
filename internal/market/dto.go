@@ -24,16 +24,20 @@ type CreateBody struct {
 	Unit        *string  `json:"unit,omitempty"      validate:"omitempty,max=16"`
 	Tolerance   *float64 `json:"tolerance,omitempty" validate:"omitempty,gt=0"`
 	// Options are the answers of a choice market (2 to 25).
-	Options  []string  `json:"options,omitempty"  validate:"omitempty,max=25,dive,max=80"`
+	Options []string `json:"options,omitempty"  validate:"omitempty,max=25,dive,max=80"`
+	// Tags are up to 5 labels, stored in lower case.
+	Tags     []string  `json:"tags,omitempty" validate:"omitempty,max=5,dive,max=24"`
 	ClosesAt time.Time `json:"closesAt"           validate:"required"`
 }
 
 type UpdateBody struct {
-	Title       *string    `json:"title,omitempty"       validate:"omitempty,min=3,max=140"`
-	Description *string    `json:"description,omitempty" validate:"omitempty,max=5000"`
-	Unit        *string    `json:"unit,omitempty"        validate:"omitempty,max=16"`
-	Tolerance   *float64   `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
-	ClosesAt    *time.Time `json:"closesAt,omitempty"`
+	Title       *string  `json:"title,omitempty"       validate:"omitempty,min=3,max=140"`
+	Description *string  `json:"description,omitempty" validate:"omitempty,max=5000"`
+	Unit        *string  `json:"unit,omitempty"        validate:"omitempty,max=16"`
+	Tolerance   *float64 `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
+	// Tags replaces all tags, an empty list removes them.
+	Tags     []string   `json:"tags,omitempty" validate:"omitempty,max=5,dive,max=24"`
+	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
 type ResolveBody struct {
@@ -89,6 +93,9 @@ type Response struct {
 	// FreeStake is how much of the caller's next bet the house pays. It only
 	// covers the first bet in a market, so it is 0 afterwards.
 	FreeStake int64 `json:"freeStake"`
+	// HasBet is true when the caller has a stake in this market.
+	HasBet bool     `json:"hasBet"`
+	Tags   []string `json:"tags"`
 	// Options lists the answers of choice markets in display order, empty otherwise.
 	Options []OptionResponse `json:"options"`
 }
@@ -172,6 +179,7 @@ func PublicStatus(status domain.MarketStatus, closesAt, now time.Time) string {
 func ToResponse(
 	m store.Market,
 	totalPool, yesPool, participants, freeStake int64,
+	hasBet bool,
 	options []store.ListOptionPoolsRow,
 	now time.Time,
 ) Response {
@@ -216,6 +224,8 @@ func ToResponse(
 			Participants:   participants,
 		},
 		FreeStake: freeStake,
+		HasBet:    hasBet,
+		Tags:      DecodeTags(m.Tags),
 		Options:   optionResponses,
 	}
 }

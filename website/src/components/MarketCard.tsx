@@ -1,4 +1,4 @@
-import { Clock, Hash, ListChecks, Trophy, Users } from 'lucide-react'
+import { CircleCheck, Clock, Hash, ListChecks, Trophy, Users } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Market } from '@/api/types'
@@ -7,6 +7,7 @@ import { marketResult } from '@/lib/options'
 
 import { OptionBars } from './OptionBars'
 import { ProbabilityBar } from './ProbabilityBar'
+import { Tag } from './tags'
 import { Copium, StatusBadge } from './ui'
 
 export function MarketCard({ market }: { market: Market }) {
@@ -16,7 +17,14 @@ export function MarketCard({ market }: { market: Market }) {
       className="group flex flex-col gap-4 card p-5 focus-ring transition hover:-translate-y-0.5 hover:border-copium/30 hover:shadow-copium/5"
     >
       <div className="flex items-start justify-between gap-3">
-        <StatusBadge status={market.status} />
+        <span className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={market.status} />
+          {market.hasBet && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
+              <CircleCheck className="size-3.5 text-yes" /> You bet
+            </span>
+          )}
+        </span>
         <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
           {market.kind === 'numeric' && <Hash className="size-3.5" />}
           {market.kind === 'choice' && <ListChecks className="size-3.5" />}
@@ -27,6 +35,15 @@ export function MarketCard({ market }: { market: Market }) {
       <h3 className="font-display text-lg leading-snug font-semibold text-balance group-hover:text-white">
         {market.title}
       </h3>
+      {market.tags.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+          {market.tags.map((tag) => (
+            <li key={tag}>
+              <Tag name={tag} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-auto flex flex-col gap-3">
         <MarketOutcome market={market} />

@@ -166,7 +166,9 @@ export function usePlaceWager() {
     onSuccess: (result, { marketId }) => {
       qc.setQueryData<User | null>(keys.me, (me) => (me ? { ...me, balance: result.balance } : me))
       // Only the first bet in a market is free, do not offer it until the refetch.
-      qc.setQueryData<Market>(keys.market(marketId), (m) => (m ? { ...m, freeStake: 0 } : m))
+      qc.setQueryData<Market>(keys.market(marketId), (m) =>
+        m ? { ...m, freeStake: 0, hasBet: true } : m,
+      )
       void qc.invalidateQueries({ queryKey: keys.market(marketId) })
       void qc.invalidateQueries({ queryKey: keys.markets, exact: true })
       void qc.invalidateQueries({ queryKey: keys.leaderboard })
@@ -233,6 +235,12 @@ export function useRejectMarketRequest() {
 export function useCreateMarket() {
   return useAdminMutation((body: Required<Pick<MarketDraft, 'closesAt'>> & MarketDraft) =>
     api<Market>('/admin/markets', { method: 'POST', body }),
+  )
+}
+
+export function useUpdateMarket() {
+  return useAdminMutation(({ id, ...body }: { id: number; tags: string[] }) =>
+    api<Market>(`/admin/markets/${id}`, { method: 'PATCH', body }),
   )
 }
 

@@ -1256,6 +1256,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "tags": {
+                    "description": "Tags are up to 5 labels, stored in lower case.",
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "title": {
                     "type": "string",
                     "maxLength": 140,
@@ -1318,6 +1326,14 @@ const docTemplate = `{
                     "description": "Options are the answers of a choice market (2 to 25).",
                     "type": "array",
                     "maxItems": 25,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "description": "Tags are up to 5 labels, stored in lower case.",
+                    "type": "array",
+                    "maxItems": 5,
                     "items": {
                         "type": "string"
                     }
@@ -1583,6 +1599,10 @@ const docTemplate = `{
                     "description": "FreeStake is how much of the caller's next bet the house pays. It only\ncovers the first bet in a market, so it is 0 afterwards.",
                     "type": "integer"
                 },
+                "hasBet": {
+                    "description": "HasBet is true when the caller has a stake in this market.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -1632,6 +1652,12 @@ const docTemplate = `{
                         "resolved",
                         "cancelled"
                     ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "type": "string"
@@ -1697,6 +1723,12 @@ const docTemplate = `{
                         "rejected"
                     ]
                 },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "title": {
                     "type": "string"
                 },
@@ -1717,6 +1749,14 @@ const docTemplate = `{
                 "description": {
                     "type": "string",
                     "maxLength": 5000
+                },
+                "tags": {
+                    "description": "Tags replaces all tags, an empty list removes them.",
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "type": "string",
@@ -1754,6 +1794,14 @@ const docTemplate = `{
                     "description": "Options replaces all answers of a choice suggestion.",
                     "type": "array",
                     "maxItems": 25,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "description": "Tags replaces all tags, an empty list removes them.",
+                    "type": "array",
+                    "maxItems": 5,
                     "items": {
                         "type": "string"
                     }

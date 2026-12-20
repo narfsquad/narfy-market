@@ -19,7 +19,9 @@ type NewSuggestionBody struct {
 	Unit        *string  `json:"unit,omitempty"      validate:"omitempty,max=16"`
 	Tolerance   *float64 `json:"tolerance,omitempty" validate:"omitempty,gt=0"`
 	// Options are the answers of a choice market (2 to 25).
-	Options  []string   `json:"options,omitempty"  validate:"omitempty,max=25,dive,max=80"`
+	Options []string `json:"options,omitempty"  validate:"omitempty,max=25,dive,max=80"`
+	// Tags are up to 5 labels, stored in lower case.
+	Tags     []string   `json:"tags,omitempty" validate:"omitempty,max=5,dive,max=24"`
 	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
@@ -30,7 +32,9 @@ type UpdateSuggestionBody struct {
 	Unit        *string  `json:"unit,omitempty"        validate:"omitempty,max=16"`
 	Tolerance   *float64 `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
 	// Options replaces all answers of a choice suggestion.
-	Options  []string   `json:"options,omitempty"   validate:"omitempty,max=25,dive,max=80"`
+	Options []string `json:"options,omitempty"   validate:"omitempty,max=25,dive,max=80"`
+	// Tags replaces all tags, an empty list removes them.
+	Tags     []string   `json:"tags,omitempty" validate:"omitempty,max=5,dive,max=24"`
 	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
@@ -53,6 +57,7 @@ type SuggestionResponse struct {
 	Unit          *string    `json:"unit"`
 	Tolerance     *float64   `json:"tolerance"`
 	Options       []string   `json:"options"`
+	Tags          []string   `json:"tags"`
 	ClosesAt      *time.Time `json:"closesAt"`
 	RequestedBy   int64      `json:"requestedBy"`
 	RequesterName string     `json:"requesterName"`
@@ -72,6 +77,7 @@ func toSuggestionResponse(r store.MarketRequest, requesterName string) Suggestio
 		Unit:          r.Unit,
 		Tolerance:     r.Tolerance,
 		Options:       DecodeOptions(r.Options),
+		Tags:          DecodeTags(r.Tags),
 		ClosesAt:      r.ClosesAt,
 		RequestedBy:   r.RequestedBy,
 		RequesterName: requesterName,
@@ -106,6 +112,7 @@ func (h *Handler) createSuggestion(w http.ResponseWriter, r *http.Request) {
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
 		Options:     body.Options,
+		Tags:        body.Tags,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {
@@ -196,6 +203,7 @@ func (h *Handler) updateSuggestion(w http.ResponseWriter, r *http.Request) {
 		Unit:        body.Unit,
 		Tolerance:   body.Tolerance,
 		Options:     body.Options,
+		Tags:        body.Tags,
 		ClosesAt:    body.ClosesAt,
 	})
 	if err != nil {

@@ -57,6 +57,9 @@ export interface Market {
   pool: Pool
   /** How much of your next bet the house pays, 0 once you have bet here. */
   freeStake: number
+  /** Whether you have a stake in this market. */
+  hasBet: boolean
+  tags: string[]
   /** Answers of a choice market in display order, empty for other kinds. */
   options: MarketOption[]
 }
@@ -148,6 +151,7 @@ export interface MarketRequest {
   unit: string | null
   tolerance: number | null
   options: string[]
+  tags: string[]
   closesAt: string | null
   requestedBy: number
   requesterName: string
@@ -181,5 +185,6 @@ export interface MarketDraft {
   unit?: string
   tolerance?: number
   options?: string[]
+  tags?: string[]
   closesAt?: string
 }

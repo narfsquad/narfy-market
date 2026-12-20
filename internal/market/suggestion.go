@@ -26,6 +26,7 @@ type SuggestionDraft struct {
 	Unit        *string
 	Tolerance   *float64
 	Options     []string
+	Tags        []string
 	ClosesAt    *time.Time
 }
 
@@ -37,7 +38,9 @@ type SuggestionPatch struct {
 	Unit        *string
 	Tolerance   *float64
 	// Options replaces all answers when not nil.
-	Options  []string
+	Options []string
+	// Tags replaces all tags when not nil.
+	Tags     []string
 	ClosesAt *time.Time
 }
 
@@ -53,6 +56,10 @@ func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDra
 	if err != nil {
 		return store.MarketRequest{}, err
 	}
+	tags, err := encodeTags(draft.Tags)
+	if err != nil {
+		return store.MarketRequest{}, err
+	}
 	if draft.ClosesAt != nil {
 		utc := draft.ClosesAt.UTC()
 		draft.ClosesAt = &utc
@@ -65,6 +72,7 @@ func (s *Service) Suggest(ctx context.Context, userID int64, draft SuggestionDra
 		Options:     options,
 		Unit:        draft.Unit,
 		Tolerance:   draft.Tolerance,
+		Tags:        tags,
 		ClosesAt:    draft.ClosesAt,
 	})
 }
@@ -105,8 +113,12 @@ func (s *Service) UpdateSuggestion(ctx context.Context, id int64, patch Suggesti
 	if patch.Kind != nil && !patch.Kind.Valid() {
 		return store.MarketRequest{}, apperr.Invalid("invalid_kind", "kind must be binary, numeric or choice")
 	}
+	tags, err := encodeTagsPatch(patch.Tags)
+	if err != nil {
+		return store.MarketRequest{}, err
+	}
 	var updated store.MarketRequest
-	err := s.store.InTx(ctx, func(q *store.Queries) error {
+	err = s.store.InTx(ctx, func(q *store.Queries) error {
 		request, err := pendingSuggestion(ctx, q, id)
 		if err != nil {
 			return err
@@ -132,6 +144,7 @@ func (s *Service) UpdateSuggestion(ctx context.Context, id int64, patch Suggesti
 			Options:     options,
 			Unit:        patch.Unit,
 			Tolerance:   patch.Tolerance,
+			Tags:        tags,
 			ClosesAt:    patch.ClosesAt,
 		})
 		return err
@@ -161,6 +174,7 @@ func (s *Service) ApproveSuggestion(ctx context.Context, id, reviewerID int64, c
 			Description: request.Description,
 			Unit:        request.Unit,
 			Tolerance:   request.Tolerance,
+			Tags:        DecodeTags(request.Tags),
 			ClosesAt:    *closesAt,
 		}
 		if request.Kind == domain.MarketKindChoice {

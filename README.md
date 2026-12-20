@@ -11,6 +11,8 @@ new year brings.
 - Everybody gets a **free stake** in every market (`FREE_STAKE`, 50 Copium by default, 0 turns
   it off), even with an empty balance. It only counts towards the first bet there, winnings are
   paid out in full, refunds only return what you paid yourself.
+- Markets can carry up to 5 **tags**. The markets page filters by them, lists open markets you
+  have not bet on first, then the ones awaiting a result, and keeps settled ones in the history.
 - Anyone can **suggest** a market, admins review, edit, approve or reject it, and
   **resolve** ("auflösen") or cancel it, which pays out or refunds atomically.
 

@@ -1,6 +1,6 @@
 -- name: CreateMarket :one
-INSERT INTO markets (kind, title, description, unit, tolerance, closes_at, created_by)
-VALUES (@kind, @title, @description, @unit, @tolerance, @closes_at, @created_by)
+INSERT INTO markets (kind, title, description, unit, tolerance, tags, closes_at, created_by)
+VALUES (@kind, @title, @description, @unit, @tolerance, @tags, @closes_at, @created_by)
 RETURNING *;
 
 -- name: GetMarket :one
@@ -35,6 +35,7 @@ SET title       = coalesce(sqlc.narg(title), title),
     description = coalesce(sqlc.narg(description), description),
     unit        = coalesce(sqlc.narg(unit), unit),
     tolerance   = CASE WHEN kind = 'numeric' THEN coalesce(sqlc.narg(tolerance), tolerance) END,
+    tags        = coalesce(sqlc.narg(tags), tags),
     closes_at   = coalesce(sqlc.narg(closes_at), closes_at),
     updated_at  = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE id = @id AND status = 'open'

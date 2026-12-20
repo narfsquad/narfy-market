@@ -14,6 +14,7 @@ import { BetPanel } from '@/components/BetPanel'
 import { GuessChart, OptionChart, ProbabilityChart } from '@/components/charts'
 import { OptionBars } from '@/components/OptionBars'
 import { ProbabilityBar } from '@/components/ProbabilityBar'
+import { Tag } from '@/components/tags'
 import { Avatar, Copium, EmptyState, Spinner, StatusBadge } from '@/components/ui'
 import { formatDate, formatNumber, formatRelative, formatValue } from '@/lib/format'
 import { marketResult, optionColor } from '@/lib/options'
@@ -88,6 +89,20 @@ function Header({ market }: { market: Market }) {
       <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
         {market.title}
       </h1>
+      {market.tags.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+          {market.tags.map((tag) => (
+            <li key={tag}>
+              <Link
+                to={`/markets?${new URLSearchParams({ tag }).toString()}`}
+                className="rounded-md focus-ring transition hover:brightness-125"
+              >
+                <Tag name={tag} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-400">
         <span className="inline-flex items-center gap-1.5">
           Pool <Copium amount={market.pool.total} className="text-zinc-100" />

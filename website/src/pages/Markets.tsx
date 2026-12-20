@@ -1,32 +1,45 @@
 import { clsx } from 'clsx'
-import { Crown } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Crown, History } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { useLeaderboard, useMarkets, useMe } from '@/api/hooks'
 import type { Market } from '@/api/types'
 import { MarketCard } from '@/components/MarketCard'
 import { RequestMarketButton } from '@/components/RequestMarketDialog'
-import { Avatar, Copium, EmptyState, Spinner } from '@/components/ui'
+import { Tag } from '@/components/tags'
+import { Avatar, Button, Copium, EmptyState, Spinner } from '@/components/ui'
 
-const tabs = [
-  { id: 'live', label: 'Live', match: (m: Market) => m.status === 'open' },
-  { id: 'closed', label: 'Awaiting result', match: (m: Market) => m.status === 'closed' },
-  {
-    id: 'settled',
-    label: 'Settled',
-    match: (m: Market) => m.status === 'resolved' || m.status === 'cancelled',
-  },
-] as const
-
-type TabId = (typeof tabs)[number]['id']
+const isSettled = (m: Market) => m.status === 'resolved' || m.status === 'cancelled'
+const settledAt = (m: Market) => m.resolvedAt ?? m.closesAt
 
 export function Markets() {
   const { data: me } = useMe()
-  const { data: markets, isPending } = useMarkets()
-  const [tab, setTab] = useState<TabId>('live')
+  const { data: markets = [], isPending } = useMarkets()
+  // The view lives in the URL, so the back button and shared links work.
+  const [params, setParams] = useSearchParams()
+  const showHistory = params.get('view') === 'history'
+  const activeTag = params.get('tag')
 
-  const active = tabs.find((t) => t.id === tab) ?? tabs[0]
-  const visible = markets?.filter(active.match) ?? []
+  const setParam = (key: 'view' | 'tag', value: string | null) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (value === null) next.delete(key)
+      else next.set(key, value)
+      return next
+    })
+
+  const inView = markets.filter((m) => isSettled(m) === showHistory)
+  // Keep the active tag in the list even without matches, so it can be unset.
+  const tags = [...new Set([...inView.flatMap((m) => m.tags), ...(activeTag ? [activeTag] : [])])]
+  const visible = inView.filter((m) => activeTag === null || m.tags.includes(activeTag))
+
+  // The API sorts by closing time, toSorted is stable and keeps that order.
+  const open = visible
+    .filter((m) => m.status === 'open')
+    .toSorted((a, b) => Number(a.hasBet) - Number(b.hasBet))
+  const waiting = visible.filter((m) => m.status === 'closed')
+  const history = visible.toSorted((a, b) => settledAt(b).localeCompare(settledAt(a)))
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -34,48 +47,101 @@ export function Markets() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight">
-              Hey {me?.displayName ?? 'there'} 👋
+              {showHistory ? 'History' : `Hey ${me?.displayName ?? 'there'} 👋`}
             </h1>
-            <p className="mt-1 text-zinc-400">What&apos;s your read on the year ahead?</p>
+            <p className="mt-1 text-zinc-400">
+              {showHistory
+                ? 'Every market that was resolved or cancelled.'
+                : "What's your read on the year ahead?"}
+            </p>
           </div>
-          <RequestMarketButton />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setParam('view', showHistory ? null : 'history')}
+            >
+              {showHistory ? <ArrowLeft className="size-4" /> : <History className="size-4" />}
+              {showHistory ? 'Back to open markets' : 'History'}
+            </Button>
+            <RequestMarketButton />
+          </div>
         </div>
 
-        <div className="flex w-fit gap-1 rounded-xl bg-ink-850 p-1" role="tablist">
-          {tabs.map((t) => {
-            const count = markets?.filter(t.match).length ?? 0
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={clsx(
-                  'rounded-lg px-3 py-1.5 text-sm font-medium focus-ring transition',
-                  tab === t.id ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
-                )}
-              >
-                {t.label}
-                <span className="ml-1.5 text-xs text-zinc-500 tabular-nums">{count}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {isPending && <Spinner />}
-        {!isPending && visible.length === 0 && (
-          <EmptyState title="Nothing here yet">
-            Suggest a prediction and get the Copium flowing.
-          </EmptyState>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+            {tags
+              .toSorted((a, b) => a.localeCompare(b))
+              .map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={tag === activeTag}
+                  onClick={() => setParam('tag', tag === activeTag ? null : tag)}
+                  className="rounded-md focus-ring transition hover:brightness-125"
+                >
+                  <Tag name={tag} active={tag === activeTag} />
+                </button>
+              ))}
+          </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {visible.map((m) => (
-            <MarketCard key={m.id} market={m} />
-          ))}
-        </div>
+
+        {isPending ? (
+          <Spinner />
+        ) : showHistory ? (
+          <MarketGrid markets={history} empty={<EmptyState title="No settled markets yet" />} />
+        ) : (
+          <>
+            <MarketSection title="Open" count={open.length}>
+              <MarketGrid
+                markets={open}
+                empty={
+                  <EmptyState title="Nothing here yet">
+                    Suggest a prediction and get the Copium flowing.
+                  </EmptyState>
+                }
+              />
+            </MarketSection>
+            {waiting.length > 0 && (
+              <MarketSection title="Awaiting result" count={waiting.length}>
+                <MarketGrid markets={waiting} />
+              </MarketSection>
+            )}
+          </>
+        )}
       </section>
 
       <Leaderboard />
+    </div>
+  )
+}
+
+function MarketSection({
+  title,
+  count,
+  children,
+}: {
+  title: string
+  count: number
+  children: ReactNode
+}) {
+  return (
+    <section className="flex flex-col gap-4" aria-label={title}>
+      <h2 className="font-display text-xl font-semibold">
+        {title}
+        <span className="ml-2 text-sm font-medium text-zinc-500 tabular-nums">{count}</span>
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function MarketGrid({ markets, empty }: { markets: Market[]; empty?: ReactNode }) {
+  if (markets.length === 0) return empty
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {markets.map((m) => (
+        <MarketCard key={m.id} market={m} />
+      ))}
     </div>
   )
 }

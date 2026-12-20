@@ -13,9 +13,9 @@ import (
 )
 
 const createMarketRequest = `-- name: CreateMarketRequest :one
-INSERT INTO market_requests (requested_by, kind, title, description, options, unit, tolerance, closes_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at
+INSERT INTO market_requests (requested_by, kind, title, description, options, unit, tolerance, tags, closes_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at, tags
 `
 
 type CreateMarketRequestParams struct {
@@ -26,6 +26,7 @@ type CreateMarketRequestParams struct {
 	Options     *string
 	Unit        *string
 	Tolerance   *float64
+	Tags        string
 	ClosesAt    *time.Time
 }
 
@@ -38,6 +39,7 @@ func (q *Queries) CreateMarketRequest(ctx context.Context, arg CreateMarketReque
 		arg.Options,
 		arg.Unit,
 		arg.Tolerance,
+		arg.Tags,
 		arg.ClosesAt,
 	)
 	var i MarketRequest
@@ -58,12 +60,13 @@ func (q *Queries) CreateMarketRequest(ctx context.Context, arg CreateMarketReque
 		&i.MarketID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Tags,
 	)
 	return i, err
 }
 
 const getMarketRequest = `-- name: GetMarketRequest :one
-SELECT id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at FROM market_requests WHERE id = ?
+SELECT id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at, tags FROM market_requests WHERE id = ?
 `
 
 func (q *Queries) GetMarketRequest(ctx context.Context, id int64) (MarketRequest, error) {
@@ -86,12 +89,13 @@ func (q *Queries) GetMarketRequest(ctx context.Context, id int64) (MarketRequest
 		&i.MarketID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Tags,
 	)
 	return i, err
 }
 
 const listMarketRequests = `-- name: ListMarketRequests :many
-SELECT r.id, r.requested_by, r.kind, r.title, r.description, r.options, r.unit, r.tolerance, r.closes_at, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.market_id, r.created_at, r.updated_at, u.display_name AS requester_name
+SELECT r.id, r.requested_by, r.kind, r.title, r.description, r.options, r.unit, r.tolerance, r.closes_at, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.market_id, r.created_at, r.updated_at, r.tags, u.display_name AS requester_name
 FROM market_requests r
 JOIN users u ON u.id = r.requested_by
 WHERE r.status = coalesce(CAST(?1 AS TEXT), r.status)
@@ -129,6 +133,7 @@ func (q *Queries) ListMarketRequests(ctx context.Context, status *string) ([]Lis
 			&i.MarketRequest.MarketID,
 			&i.MarketRequest.CreatedAt,
 			&i.MarketRequest.UpdatedAt,
+			&i.MarketRequest.Tags,
 			&i.RequesterName,
 		); err != nil {
 			return nil, err
@@ -145,7 +150,7 @@ func (q *Queries) ListMarketRequests(ctx context.Context, status *string) ([]Lis
 }
 
 const listUserMarketRequests = `-- name: ListUserMarketRequests :many
-SELECT r.id, r.requested_by, r.kind, r.title, r.description, r.options, r.unit, r.tolerance, r.closes_at, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.market_id, r.created_at, r.updated_at, u.display_name AS requester_name
+SELECT r.id, r.requested_by, r.kind, r.title, r.description, r.options, r.unit, r.tolerance, r.closes_at, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.market_id, r.created_at, r.updated_at, r.tags, u.display_name AS requester_name
 FROM market_requests r
 JOIN users u ON u.id = r.requested_by
 WHERE r.requested_by = ?
@@ -183,6 +188,7 @@ func (q *Queries) ListUserMarketRequests(ctx context.Context, requestedBy int64)
 			&i.MarketRequest.MarketID,
 			&i.MarketRequest.CreatedAt,
 			&i.MarketRequest.UpdatedAt,
+			&i.MarketRequest.Tags,
 			&i.RequesterName,
 		); err != nil {
 			return nil, err
@@ -207,7 +213,7 @@ SET status      = ?1,
     reviewed_at = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now'),
     updated_at  = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE id = ?5 AND status = 'pending'
-RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at
+RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at, tags
 `
 
 type ReviewMarketRequestParams struct {
@@ -244,6 +250,7 @@ func (q *Queries) ReviewMarketRequest(ctx context.Context, arg ReviewMarketReque
 		&i.MarketID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Tags,
 	)
 	return i, err
 }
@@ -256,10 +263,11 @@ SET kind        = coalesce(CAST(?1 AS TEXT), kind),
     options     = coalesce(?4, options),
     unit        = coalesce(?5, unit),
     tolerance   = coalesce(?6, tolerance),
-    closes_at   = coalesce(?7, closes_at),
+    tags        = coalesce(?7, tags),
+    closes_at   = coalesce(?8, closes_at),
     updated_at  = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
-WHERE id = ?8 AND status = 'pending'
-RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at
+WHERE id = ?9 AND status = 'pending'
+RETURNING id, requested_by, kind, title, description, options, unit, tolerance, closes_at, status, review_note, reviewed_by, reviewed_at, market_id, created_at, updated_at, tags
 `
 
 type UpdateMarketRequestParams struct {
@@ -269,6 +277,7 @@ type UpdateMarketRequestParams struct {
 	Options     *string
 	Unit        *string
 	Tolerance   *float64
+	Tags        *string
 	ClosesAt    *time.Time
 	ID          int64
 }
@@ -281,6 +290,7 @@ func (q *Queries) UpdateMarketRequest(ctx context.Context, arg UpdateMarketReque
 		arg.Options,
 		arg.Unit,
 		arg.Tolerance,
+		arg.Tags,
 		arg.ClosesAt,
 		arg.ID,
 	)
@@ -302,6 +312,7 @@ func (q *Queries) UpdateMarketRequest(ctx context.Context, arg UpdateMarketReque
 		&i.MarketID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Tags,
 	)
 	return i, err
 }

@@ -3,7 +3,9 @@ import { Plus, X } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 
 import type { MarketDraft, MarketKind } from '@/api/types'
+import { parseTags } from '@/lib/tags'
 
+import { TagsField } from './tags'
 import { Button, Field, inputClass } from './ui'
 
 const MIN_OPTIONS = 2
@@ -55,6 +57,7 @@ export function MarketForm({
   const [description, setDescription] = useState(initial?.description ?? '')
   const [unit, setUnit] = useState(initial?.unit ?? '')
   const [tolerance, setTolerance] = useState(initial?.tolerance?.toString() ?? '')
+  const [tags, setTags] = useState(initial?.tags?.join(', ') ?? '')
   const [closesAt, setClosesAt] = useState(toLocalInput(initial?.closesAt))
   // Answer rows carry an id so React keeps inputs stable when one is removed.
   const [options, setOptions] = useState<{ id: string; value: string }[]>(() => {
@@ -68,7 +71,7 @@ export function MarketForm({
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault()
-    const draft: MarketDraft = { kind, title, description }
+    const draft: MarketDraft = { kind, title, description, tags: parseTags(tags) }
     if (closesAt) draft.closesAt = new Date(closesAt).toISOString()
     if (kind === 'numeric' && unit) draft.unit = unit
     if (kind === 'numeric' && tolerance) draft.tolerance = Number(tolerance)
@@ -185,6 +188,8 @@ export function MarketForm({
           </Field>
         </div>
       )}
+
+      <TagsField value={tags} onChange={setTags} />
 
       <Field label="Betting closes" hint={requireClosesAt ? undefined : 'Optional, admins decide'}>
         <input

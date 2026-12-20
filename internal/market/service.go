@@ -58,6 +58,7 @@ type Draft struct {
 	Tolerance   *float64
 	// Options are the answers of a choice market, in display order.
 	Options  []string
+	Tags     []string
 	ClosesAt time.Time
 }
 
@@ -66,7 +67,9 @@ type Patch struct {
 	Description *string
 	Unit        *string
 	Tolerance   *float64
-	ClosesAt    *time.Time
+	// Tags replaces all tags when not nil.
+	Tags     []string
+	ClosesAt *time.Time
 }
 
 type PlaceWagerInput struct {
@@ -215,12 +218,17 @@ func (s *Service) createMarket(ctx context.Context, q *store.Queries, createdBy 
 	if err != nil {
 		return store.Market{}, err
 	}
+	tags, err := encodeTags(draft.Tags)
+	if err != nil {
+		return store.Market{}, err
+	}
 	market, err := q.CreateMarket(ctx, store.CreateMarketParams{
 		Kind:        draft.Kind,
 		Title:       strings.TrimSpace(draft.Title),
 		Description: strings.TrimSpace(draft.Description),
 		Unit:        draft.Unit,
 		Tolerance:   draft.Tolerance,
+		Tags:        tags,
 		ClosesAt:    draft.ClosesAt.UTC(),
 		CreatedBy:   &createdBy,
 	})
@@ -246,8 +254,12 @@ func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.Mark
 		utc := patch.ClosesAt.UTC()
 		patch.ClosesAt = &utc
 	}
+	tags, err := encodeTagsPatch(patch.Tags)
+	if err != nil {
+		return store.Market{}, err
+	}
 	var market store.Market
-	err := s.store.InTx(ctx, func(q *store.Queries) error {
+	err = s.store.InTx(ctx, func(q *store.Queries) error {
 		if _, err := openMarket(ctx, q, id); err != nil {
 			return err
 		}
@@ -258,6 +270,7 @@ func (s *Service) Update(ctx context.Context, id int64, patch Patch) (store.Mark
 			Description: patch.Description,
 			Unit:        patch.Unit,
 			Tolerance:   patch.Tolerance,
+			Tags:        tags,
 			ClosesAt:    patch.ClosesAt,
 		})
 		return err

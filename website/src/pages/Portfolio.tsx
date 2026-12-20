@@ -23,9 +23,12 @@ export function Portfolio() {
   const atStake =
     positions
       ?.filter((p) => p.marketStatus === 'open' || p.marketStatus === 'closed')
-      .reduce((s, p) => s + p.stake, 0) ?? 0
+      .reduce((s, p) => s + p.stake - p.freeStake, 0) ?? 0
   const won =
-    positions?.reduce((s, p) => s + (p.payout ?? 0) - (p.payout === null ? 0 : p.stake), 0) ?? 0
+    positions?.reduce(
+      (s, p) => s + (p.payout ?? 0) - (p.payout === null ? 0 : p.stake - p.freeStake),
+      0,
+    ) ?? 0
 
   return (
     <div className="flex flex-col gap-8">
@@ -59,9 +62,12 @@ export function Portfolio() {
               <Copium amount={p.stake} className="text-sm" />
               {p.payout !== null && (
                 <Copium
-                  amount={p.payout - p.stake}
+                  amount={p.payout - (p.stake - p.freeStake)}
                   signed
-                  className={clsx('text-sm', p.payout >= p.stake ? 'text-yes' : 'text-no')}
+                  className={clsx(
+                    'text-sm',
+                    p.payout >= p.stake - p.freeStake ? 'text-yes' : 'text-no',
+                  )}
                 />
               )}
             </Link>

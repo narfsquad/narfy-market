@@ -2,20 +2,26 @@
 SELECT * FROM wagers WHERE user_id = ? AND idempotency_key = ?;
 
 -- name: CreateWager :one
-INSERT INTO wagers (market_id, user_id, side, guess, option_id, amount, idempotency_key)
-VALUES (@market_id, @user_id, @side, @guess, @option_id, @amount, @idempotency_key)
+INSERT INTO wagers (market_id, user_id, side, guess, option_id, amount, free_amount, idempotency_key)
+VALUES (@market_id, @user_id, @side, @guess, @option_id, @amount, @free_amount, @idempotency_key)
 RETURNING *;
 
 -- name: AddToPosition :one
 -- Adds stake to a position. For numeric markets the guess is locked in with
 -- the first wager: a top-up with a different guess returns no row.
-INSERT INTO positions (market_id, user_id, side, guess, option_id, stake)
-VALUES (@market_id, @user_id, @side, @guess, @option_id, @stake)
+INSERT INTO positions (market_id, user_id, side, guess, option_id, stake, free_stake)
+VALUES (@market_id, @user_id, @side, @guess, @option_id, @stake, @free_stake)
 ON CONFLICT (market_id, user_id, outcome) DO UPDATE
 SET stake      = positions.stake + excluded.stake,
+    free_stake = positions.free_stake + excluded.free_stake,
     updated_at = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE positions.guess IS excluded.guess
 RETURNING *;
+
+-- name: HasPosition :one
+SELECT CAST(EXISTS (
+    SELECT 1 FROM positions WHERE market_id = @market_id AND user_id = @user_id
+) AS BOOLEAN) AS has_position;
 
 -- name: ListMarketPositions :many
 SELECT sqlc.embed(p), u.display_name, u.avatar_url, o.label AS option_label

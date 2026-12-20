@@ -86,6 +86,9 @@ type Response struct {
 	ResolvedAt       *time.Time   `json:"resolvedAt"`
 	CreatedAt        time.Time    `json:"createdAt"`
 	Pool             PoolResponse `json:"pool"`
+	// FreeStake is how much of the caller's next bet the house pays. It only
+	// covers the first bet in a market, so it is 0 afterwards.
+	FreeStake int64 `json:"freeStake"`
 	// Options lists the answers of choice markets in display order, empty otherwise.
 	Options []OptionResponse `json:"options"`
 }
@@ -101,25 +104,29 @@ type PositionResponse struct {
 	OptionID    *int64   `json:"optionId"`
 	OptionLabel *string  `json:"optionLabel"`
 	Stake       int64    `json:"stake"`
-	Payout      *int64   `json:"payout"`
+	// FreeStake is the part of stake the house paid. It is never refunded.
+	FreeStake int64  `json:"freeStake"`
+	Payout    *int64 `json:"payout"`
 }
 
 type PortfolioPositionResponse struct {
-	MarketID         int64     `json:"marketId"`
-	MarketTitle      string    `json:"marketTitle"`
-	MarketKind       string    `json:"marketKind"   enums:"binary,numeric,choice"`
-	MarketStatus     string    `json:"marketStatus" enums:"open,closed,resolved,cancelled"`
-	ClosesAt         time.Time `json:"closesAt"`
-	Unit             *string   `json:"unit"`
-	Side             *string   `json:"side" enums:"yes,no"`
-	Guess            *float64  `json:"guess"`
-	OptionID         *int64    `json:"optionId"`
-	OptionLabel      *string   `json:"optionLabel"`
-	Stake            int64     `json:"stake"`
-	Payout           *int64    `json:"payout"`
-	ResolvedOutcome  *string   `json:"resolvedOutcome" enums:"yes,no"`
-	ResolvedValue    *float64  `json:"resolvedValue"`
-	ResolvedOptionID *int64    `json:"resolvedOptionId"`
+	MarketID     int64     `json:"marketId"`
+	MarketTitle  string    `json:"marketTitle"`
+	MarketKind   string    `json:"marketKind"   enums:"binary,numeric,choice"`
+	MarketStatus string    `json:"marketStatus" enums:"open,closed,resolved,cancelled"`
+	ClosesAt     time.Time `json:"closesAt"`
+	Unit         *string   `json:"unit"`
+	Side         *string   `json:"side" enums:"yes,no"`
+	Guess        *float64  `json:"guess"`
+	OptionID     *int64    `json:"optionId"`
+	OptionLabel  *string   `json:"optionLabel"`
+	Stake        int64     `json:"stake"`
+	// FreeStake is the part of stake the house paid. It is never refunded.
+	FreeStake        int64    `json:"freeStake"`
+	Payout           *int64   `json:"payout"`
+	ResolvedOutcome  *string  `json:"resolvedOutcome" enums:"yes,no"`
+	ResolvedValue    *float64 `json:"resolvedValue"`
+	ResolvedOptionID *int64   `json:"resolvedOptionId"`
 }
 
 type WagerResponse struct {
@@ -164,13 +171,17 @@ func PublicStatus(status domain.MarketStatus, closesAt, now time.Time) string {
 // options are the answers of a choice market and nil for other kinds.
 func ToResponse(
 	m store.Market,
-	totalPool, yesPool, participants int64,
+	totalPool, yesPool, participants, freeStake int64,
 	options []store.ListOptionPoolsRow,
 	now time.Time,
 ) Response {
 	probability := 0.5
 	if totalPool > 0 {
 		probability = float64(yesPool) / float64(totalPool)
+	}
+	status := PublicStatus(m.Status, m.ClosesAt, now)
+	if status != string(domain.MarketStatusOpen) {
+		freeStake = 0
 	}
 	optionResponses := make([]OptionResponse, len(options))
 	for i, o := range options {
@@ -185,7 +196,7 @@ func ToResponse(
 	return Response{
 		ID:               m.ID,
 		Kind:             string(m.Kind),
-		Status:           PublicStatus(m.Status, m.ClosesAt, now),
+		Status:           status,
 		Title:            m.Title,
 		Description:      m.Description,
 		Unit:             m.Unit,
@@ -204,6 +215,7 @@ func ToResponse(
 			YesProbability: probability,
 			Participants:   participants,
 		},
-		Options: optionResponses,
+		FreeStake: freeStake,
+		Options:   optionResponses,
 	}
 }

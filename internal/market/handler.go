@@ -71,7 +71,7 @@ func (h *Handler) listMarkets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := h.service.List(r.Context(), status)
+	rows, err := h.service.List(r.Context(), status, auth.CurrentUser(r).ID)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -84,7 +84,8 @@ func (h *Handler) listMarkets(w http.ResponseWriter, r *http.Request) {
 	now := h.now()
 	items := make([]Response, len(rows))
 	for i, row := range rows {
-		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, options[row.Market.ID], now)
+		free := h.service.FreeStake(row.ViewerHasBet)
+		items[i] = ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, options[row.Market.ID], now)
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[Response]{Items: items})
 }
@@ -177,6 +178,7 @@ func (h *Handler) marketPositions(w http.ResponseWriter, r *http.Request) {
 			OptionID:    row.Position.OptionID,
 			OptionLabel: row.OptionLabel,
 			Stake:       row.Position.Stake,
+			FreeStake:   row.Position.FreeStake,
 			Payout:      row.Position.Payout,
 		}
 		if row.Position.UserID != 0 {
@@ -227,7 +229,8 @@ func (h *Handler) marketWagers(w http.ResponseWriter, r *http.Request) {
 }
 
 // placeWager puts Copium on an outcome. Bets can be topped up but never
-// withdrawn. Send a fresh UUID as Idempotency-Key per bet; retries with the
+// withdrawn. The house pays the free stake of the market towards the first bet
+// of every user. Send a fresh UUID as Idempotency-Key per bet; retries with the
 // same key are answered without booking the bet twice.
 //
 //	@Summary	Place a bet
@@ -310,6 +313,7 @@ func (h *Handler) myPositions(w http.ResponseWriter, r *http.Request) {
 			OptionID:         row.Position.OptionID,
 			OptionLabel:      row.OptionLabel,
 			Stake:            row.Position.Stake,
+			FreeStake:        row.Position.FreeStake,
 			Payout:           row.Position.Payout,
 			ResolvedOutcome:  (*string)(row.ResolvedOutcome),
 			ResolvedValue:    row.ResolvedValue,
@@ -421,7 +425,7 @@ func (h *Handler) resolveMarket(w http.ResponseWriter, r *http.Request) {
 	h.respondMarket(w, r, id, http.StatusOK)
 }
 
-// cancelMarket voids a market and refunds all stakes.
+// cancelMarket voids a market and refunds all stakes except the free ones.
 //
 //	@Summary	Cancel a market
 //	@Tags		admin
@@ -453,7 +457,7 @@ func (h *Handler) cancelMarket(w http.ResponseWriter, r *http.Request) {
 
 // respondMarket writes the current state of a market including its pools.
 func (h *Handler) respondMarket(w http.ResponseWriter, r *http.Request, id int64, status int) {
-	row, err := h.service.Get(r.Context(), id)
+	row, err := h.service.Get(r.Context(), id, auth.CurrentUser(r).ID)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -463,5 +467,6 @@ func (h *Handler) respondMarket(w http.ResponseWriter, r *http.Request, id int64
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, status, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, options[id], h.now()))
+	free := h.service.FreeStake(row.ViewerHasBet)
+	httpx.JSON(w, status, ToResponse(row.Market, row.TotalPool, row.YesPool, row.Participants, free, options[id], h.now()))
 }

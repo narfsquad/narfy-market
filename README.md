@@ -8,6 +8,9 @@ new year brings.
 - **Guess-the-number markets** – everybody locks in a guess. The pool is split by
   `stake × 0.5^(|guess − result| / tolerance)`, so the closer you are, the more you get.
 - Bets can be **topped up but never withdrawn**.
+- Everybody gets a **free stake** in every market (`FREE_STAKE`, 50 Copium by default, 0 turns
+  it off), even with an empty balance. It only counts towards the first bet there, winnings are
+  paid out in full, refunds only return what you paid yourself.
 - Anyone can **suggest** a market, admins review, edit, approve or reject it, and
   **resolve** ("auflösen") or cancel it, which pays out or refunds atomically.
 

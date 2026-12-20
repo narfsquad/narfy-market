@@ -110,7 +110,7 @@ function ResolutionBanner({ market }: { market: Market }) {
   if (market.status === 'cancelled') {
     return (
       <div className="card border-zinc-500/30 p-4 text-sm text-zinc-300">
-        This market was cancelled and every bet was refunded.
+        This market was cancelled and every bet was refunded, except for free stakes.
         {market.resolutionNote && <span className="text-zinc-400"> {market.resolutionNote}</span>}
       </div>
     )
@@ -214,11 +214,11 @@ function PositionsCard({
             <Copium amount={p.stake} className="w-20 justify-end text-sm" />
             {p.payout !== null && (
               <Copium
-                amount={p.payout - p.stake}
+                amount={p.payout - (p.stake - p.freeStake)}
                 signed
                 className={clsx(
                   'w-20 justify-end text-sm',
-                  p.payout >= p.stake ? 'text-yes' : 'text-no',
+                  p.payout >= p.stake - p.freeStake ? 'text-yes' : 'text-no',
                 )}
               />
             )}

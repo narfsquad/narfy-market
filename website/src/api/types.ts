@@ -55,6 +55,8 @@ export interface Market {
   resolvedAt: string | null
   createdAt: string
   pool: Pool
+  /** How much of your next bet the house pays, 0 once you have bet here. */
+  freeStake: number
   /** Answers of a choice market in display order, empty for other kinds. */
   options: MarketOption[]
 }
@@ -70,6 +72,8 @@ export interface Position {
   optionId: number | null
   optionLabel: string | null
   stake: number
+  /** Part of `stake` the house paid. It is never refunded. */
+  freeStake: number
   payout: number | null
 }
 
@@ -85,6 +89,8 @@ export interface PortfolioPosition {
   optionId: number | null
   optionLabel: string | null
   stake: number
+  /** Part of `stake` the house paid. It is never refunded. */
+  freeStake: number
   payout: number | null
   resolvedOutcome: Side | null
   resolvedValue: number | null

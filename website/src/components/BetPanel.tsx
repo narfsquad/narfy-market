@@ -35,7 +35,10 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
   const balance = me?.balance ?? 0
   const value = Number(amount) || 0
   const canBet = market.status === 'open'
-  const tooMuch = value > balance
+  // The house pays this much of the first bet, so nobody is too broke to play.
+  const { freeStake } = market
+  const spendable = balance + freeStake
+  const tooMuch = value > spendable
 
   // Any change of intent is a new bet and gets a new key.
   const change =
@@ -60,7 +63,7 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
       },
       {
         onSuccess: (result) => {
-          const allIn = result.balance === 0
+          const allIn = value > freeStake && result.balance === 0
           celebrate(value, allIn)
           toast.success(
             allIn
@@ -173,7 +176,14 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
         </Field>
       )}
 
-      <Field label="Amount">
+      <Field
+        label="Amount"
+        hint={
+          freeStake > 0
+            ? `The first ${formatNumber(freeStake)} Copium are on the house. Only for your first bet here, use them all!`
+            : undefined
+        }
+      >
         <div className="relative">
           <input
             className={clsx(
@@ -183,7 +193,7 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
             )}
             type="number"
             min={1}
-            max={balance}
+            max={spendable}
             step={1}
             required
             placeholder="0"
@@ -196,6 +206,15 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
         </div>
       </Field>
       <div className="flex flex-wrap gap-1.5">
+        {freeStake > 0 && (
+          <button
+            type="button"
+            onClick={() => change(setAmount)(String(freeStake))}
+            className="rounded-lg bg-yes/15 px-2.5 py-1 text-xs font-semibold text-yes focus-ring hover:bg-yes/25"
+          >
+            Free {formatNumber(freeStake)}
+          </button>
+        )}
         {quickAmounts.map((q) => (
           <button
             key={q}
@@ -208,12 +227,19 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
         ))}
         <button
           type="button"
-          onClick={() => change(setAmount)(String(balance))}
+          onClick={() => change(setAmount)(String(spendable))}
           className="rounded-lg bg-copium/12 px-2.5 py-1 text-xs font-semibold text-copium focus-ring hover:bg-copium/20"
         >
           All in
         </button>
       </div>
+
+      {freeStake > 0 && value > 0 && (
+        <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">
+          <span className="text-zinc-400">You pay</span>
+          <Copium amount={Math.max(0, value - freeStake)} />
+        </div>
+      )}
 
       {market.kind === 'binary' && value > 0 && (
         <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">

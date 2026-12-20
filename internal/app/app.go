@@ -72,7 +72,7 @@ func Run(version string) error {
 			DevLoginEnabled: cfg.DevLoginEnabled,
 		}),
 		user:   user.NewHandler(user.NewService(st, m)),
-		market: market.NewHandler(market.NewService(st, m)),
+		market: market.NewHandler(market.NewService(st, m, market.Config{FreeStake: cfg.FreeStake})),
 	})
 
 	apiServer := &http.Server{

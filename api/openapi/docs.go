@@ -1425,6 +1425,10 @@ const docTemplate = `{
                 "closesAt": {
                     "type": "string"
                 },
+                "freeStake": {
+                    "description": "FreeStake is the part of stake the house paid. It is never refunded.",
+                    "type": "integer"
+                },
                 "guess": {
                     "type": "number"
                 },
@@ -1496,6 +1500,10 @@ const docTemplate = `{
                 },
                 "displayName": {
                     "type": "string"
+                },
+                "freeStake": {
+                    "description": "FreeStake is the part of stake the house paid. It is never refunded.",
+                    "type": "integer"
                 },
                 "guess": {
                     "type": "number"
@@ -1570,6 +1578,10 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "freeStake": {
+                    "description": "FreeStake is how much of the caller's next bet the house pays. It only\ncovers the first bet in a market, so it is 0 afterwards.",
+                    "type": "integer"
                 },
                 "id": {
                     "type": "integer"

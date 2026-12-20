@@ -165,6 +165,8 @@ export function usePlaceWager() {
       }),
     onSuccess: (result, { marketId }) => {
       qc.setQueryData<User | null>(keys.me, (me) => (me ? { ...me, balance: result.balance } : me))
+      // Only the first bet in a market is free, do not offer it until the refetch.
+      qc.setQueryData<Market>(keys.market(marketId), (m) => (m ? { ...m, freeStake: 0 } : m))
       void qc.invalidateQueries({ queryKey: keys.market(marketId) })
       void qc.invalidateQueries({ queryKey: keys.markets, exact: true })
       void qc.invalidateQueries({ queryKey: keys.leaderboard })

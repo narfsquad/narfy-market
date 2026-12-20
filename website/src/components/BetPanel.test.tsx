@@ -22,6 +22,7 @@ const market: Market = {
   resolvedAt: null,
   createdAt: '2029-01-01T00:00:00Z',
   pool: { total: 0, yes: 0, no: 0, yesProbability: 0.5, participants: 0 },
+  freeStake: 0,
   options: [],
 }
 const noPositions: Position[] = []
@@ -29,8 +30,8 @@ const noPositions: Position[] = []
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 /** Serves /me and the bets, returns a function listing the bets sent so far. */
-function mockApi(placeWager: () => Response) {
-  const fetch = mockFetch((url) => (url === '/api/v1/me' ? json({ balance: 500 }) : placeWager()))
+function mockApi(placeWager: () => Response, balance = 500) {
+  const fetch = mockFetch((url) => (url === '/api/v1/me' ? json({ balance }) : placeWager()))
   return () =>
     fetch.mock.calls
       .filter(([url]) => url === '/api/v1/markets/7/wagers')
@@ -83,6 +84,19 @@ describe('BetPanel', () => {
     expect(await screen.findByRole('button', { name: 'Place bet' })).toBeEnabled()
     await userEvent.type(screen.getByRole('spinbutton', { name: /amount/i }), '1')
     expect(screen.getByRole('button', { name: 'Not enough Copium' })).toBeDisabled()
+  })
+
+  it('lets a broke user bet the free stake, but not more', async () => {
+    const bets = mockApi(() => json({ wagerId: 1, balance: 0, replayed: false }, 201), 0)
+    renderWithQuery(<BetPanel market={{ ...market, freeStake: 50 }} myPositions={noPositions} />)
+    const amount = screen.getByRole('spinbutton', { name: /amount/i })
+    await userEvent.type(amount, '51')
+    expect(screen.getByRole('button', { name: 'Not enough Copium' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Free 50' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Place bet' }))
+    await waitFor(() => expect(bets()).toHaveLength(1))
+    expect(bets()[0]?.body).toBe('{"amount":50,"side":"yes"}')
   })
 
   it('shows no form once the market is closed', () => {

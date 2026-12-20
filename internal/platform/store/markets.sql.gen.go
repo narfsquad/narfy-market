@@ -171,22 +171,29 @@ const getMarketWithStats = `-- name: GetMarketWithStats :one
 SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
-       CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants
+       CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
+       CAST(coalesce(max(p.user_id = ?1), 0) AS BOOLEAN)                 AS viewer_has_bet
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
-WHERE m.id = ?
+WHERE m.id = ?2
 GROUP BY m.id
 `
+
+type GetMarketWithStatsParams struct {
+	ViewerID int64
+	ID       int64
+}
 
 type GetMarketWithStatsRow struct {
 	Market       Market
 	TotalPool    int64
 	YesPool      int64
 	Participants int64
+	ViewerHasBet bool
 }
 
-func (q *Queries) GetMarketWithStats(ctx context.Context, id int64) (GetMarketWithStatsRow, error) {
-	row := q.db.QueryRowContext(ctx, getMarketWithStats, id)
+func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStatsParams) (GetMarketWithStatsRow, error) {
+	row := q.db.QueryRowContext(ctx, getMarketWithStats, arg.ViewerID, arg.ID)
 	var i GetMarketWithStatsRow
 	err := row.Scan(
 		&i.Market.ID,
@@ -208,6 +215,7 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, id int64) (GetMarketWi
 		&i.TotalPool,
 		&i.YesPool,
 		&i.Participants,
+		&i.ViewerHasBet,
 	)
 	return i, err
 }
@@ -216,23 +224,30 @@ const listMarketsWithStats = `-- name: ListMarketsWithStats :many
 SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
-       CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants
+       CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
+       CAST(coalesce(max(p.user_id = ?1), 0) AS BOOLEAN)                 AS viewer_has_bet
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
-WHERE m.status = coalesce(CAST(?1 AS TEXT), m.status)
+WHERE m.status = coalesce(CAST(?2 AS TEXT), m.status)
 GROUP BY m.id
 ORDER BY m.closes_at, m.id
 `
+
+type ListMarketsWithStatsParams struct {
+	ViewerID int64
+	Status   *string
+}
 
 type ListMarketsWithStatsRow struct {
 	Market       Market
 	TotalPool    int64
 	YesPool      int64
 	Participants int64
+	ViewerHasBet bool
 }
 
-func (q *Queries) ListMarketsWithStats(ctx context.Context, status *string) ([]ListMarketsWithStatsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listMarketsWithStats, status)
+func (q *Queries) ListMarketsWithStats(ctx context.Context, arg ListMarketsWithStatsParams) ([]ListMarketsWithStatsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMarketsWithStats, arg.ViewerID, arg.Status)
 	if err != nil {
 		return nil, err
 	}
@@ -260,6 +275,7 @@ func (q *Queries) ListMarketsWithStats(ctx context.Context, status *string) ([]L
 			&i.TotalPool,
 			&i.YesPool,
 			&i.Participants,
+			&i.ViewerHasBet,
 		); err != nil {
 			return nil, err
 		}

@@ -40,6 +40,9 @@ type Config struct {
 
 	SessionTTL      time.Duration `env:"SESSION_TTL"      envDefault:"720h"`
 	StartingBalance int64         `env:"STARTING_BALANCE" envDefault:"1000"`
+	// FreeStake is what the house adds to the first bet of every user in a
+	// market, so nobody is ever too broke to play. 0 turns it off.
+	FreeStake int64 `env:"FREE_STAKE" envDefault:"50"`
 }
 
 // loadConfig parses the environment and validates the result.
@@ -56,6 +59,9 @@ func loadConfig() (Config, error) {
 	}
 	if cfg.StartingBalance < 0 {
 		return Config{}, errors.New("STARTING_BALANCE must not be negative")
+	}
+	if cfg.FreeStake < 0 {
+		return Config{}, errors.New("FREE_STAKE must not be negative")
 	}
 	return cfg, nil
 }

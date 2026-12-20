@@ -26,15 +26,23 @@ const (
 	maxOptionLength  = 80
 )
 
+// Config holds the rules of the house.
+type Config struct {
+	// FreeStake is what the house adds to the first wager of every user in a
+	// market. 0 turns it off.
+	FreeStake int64
+}
+
 // Service runs markets: creation, betting and settlement.
 type Service struct {
 	store   *store.Store
 	metrics *metrics.Metrics
+	cfg     Config
 	now     func() time.Time
 }
 
-func NewService(st *store.Store, m *metrics.Metrics) *Service {
-	return &Service{store: st, metrics: m, now: time.Now}
+func NewService(st *store.Store, m *metrics.Metrics, cfg Config) *Service {
+	return &Service{store: st, metrics: m, cfg: cfg, now: time.Now}
 }
 
 // Draft describes a market to create, used by admins directly and when
@@ -81,12 +89,22 @@ type Resolution struct {
 	Note     *string
 }
 
-func (s *Service) List(ctx context.Context, status *domain.MarketStatus) ([]store.ListMarketsWithStatsRow, error) {
-	return s.store.ListMarketsWithStats(ctx, (*string)(status))
+func (s *Service) List(ctx context.Context, status *domain.MarketStatus, viewerID int64) ([]store.ListMarketsWithStatsRow, error) {
+	return s.store.ListMarketsWithStats(ctx, store.ListMarketsWithStatsParams{
+		ViewerID: viewerID, Status: (*string)(status),
+	})
 }
 
-func (s *Service) Get(ctx context.Context, id int64) (store.GetMarketWithStatsRow, error) {
-	market, err := s.store.GetMarketWithStats(ctx, id)
+// FreeStake is what the house would add to the next wager of a user.
+func (s *Service) FreeStake(hasBet bool) int64 {
+	if hasBet {
+		return 0
+	}
+	return s.cfg.FreeStake
+}
+
+func (s *Service) Get(ctx context.Context, id, viewerID int64) (store.GetMarketWithStatsRow, error) {
+	market, err := s.store.GetMarketWithStats(ctx, store.GetMarketWithStatsParams{ViewerID: viewerID, ID: id})
 	if errors.Is(err, sql.ErrNoRows) {
 		return market, ErrMarketNotFound
 	}
@@ -275,7 +293,13 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 		}
 		kind = market.Kind
 
-		balance, err := q.DebitUser(ctx, store.DebitUserParams{ID: in.UserID, Amount: in.Amount})
+		free, err := s.freeAmount(ctx, q, in)
+		if err != nil {
+			return err
+		}
+		// Debiting 0 is fine, it just reads the balance.
+		paid := in.Amount - free
+		balance, err := q.DebitUser(ctx, store.DebitUserParams{ID: in.UserID, Amount: paid})
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrInsufficientFunds
 		}
@@ -290,6 +314,7 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 			Guess:          in.Guess,
 			OptionID:       in.OptionID,
 			Amount:         in.Amount,
+			FreeAmount:     free,
 			IdempotencyKey: in.IdempotencyKey,
 		})
 		if err != nil {
@@ -297,12 +322,13 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 		}
 
 		_, err = q.AddToPosition(ctx, store.AddToPositionParams{
-			MarketID: in.MarketID,
-			UserID:   in.UserID,
-			Side:     in.Side,
-			Guess:    in.Guess,
-			OptionID: in.OptionID,
-			Stake:    in.Amount,
+			MarketID:  in.MarketID,
+			UserID:    in.UserID,
+			Side:      in.Side,
+			Guess:     in.Guess,
+			OptionID:  in.OptionID,
+			Stake:     in.Amount,
+			FreeStake: free,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrGuessLocked
@@ -311,18 +337,21 @@ func (s *Service) PlaceWager(ctx context.Context, in PlaceWagerInput) (WagerResu
 			return fmt.Errorf("update position: %w", err)
 		}
 
+		result = WagerResult{Wager: wager, Balance: balance}
+		if paid == 0 {
+			return nil // the balance did not change, nothing to audit
+		}
 		err = q.CreateLedgerEntry(ctx, store.CreateLedgerEntryParams{
 			UserID:       in.UserID,
 			MarketID:     &in.MarketID,
 			WagerID:      &wager.ID,
-			Delta:        -in.Amount,
+			Delta:        -paid,
 			Reason:       domain.LedgerReasonWager,
 			BalanceAfter: balance,
 		})
 		if err != nil {
 			return fmt.Errorf("write ledger: %w", err)
 		}
-		result = WagerResult{Wager: wager, Balance: balance}
 		return nil
 	})
 	if err != nil {
@@ -437,6 +466,17 @@ func openMarket(ctx context.Context, q *store.Queries, id int64) (store.Market, 
 		return market, ErrMarketNotOpen
 	}
 	return market, nil
+}
+
+// freeAmount returns how much of a wager the house pays. Only the first wager
+// of a user in a market gets it and an unused rest is gone: otherwise the free
+// stake could be split across all outcomes to win Copium without any risk.
+func (s *Service) freeAmount(ctx context.Context, q *store.Queries, in PlaceWagerInput) (int64, error) {
+	hasPosition, err := q.HasPosition(ctx, store.HasPositionParams{MarketID: in.MarketID, UserID: in.UserID})
+	if err != nil {
+		return 0, fmt.Errorf("check position: %w", err)
+	}
+	return min(in.Amount, s.FreeStake(hasPosition)), nil
 }
 
 func replayWager(

@@ -78,6 +78,7 @@ type Position struct {
 	Payout    *int64
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	FreeStake int64
 }
 
 type Session struct {
@@ -109,4 +110,5 @@ type Wager struct {
 	Amount         int64
 	IdempotencyKey uuid.UUID
 	CreatedAt      time.Time
+	FreeAmount     int64
 }

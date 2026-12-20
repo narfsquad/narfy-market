@@ -23,7 +23,7 @@ func testRouter(t *testing.T) http.Handler {
 	return newRouter("test", st.DB(), m, handlers{
 		auth:   auth.NewHandler(auth.NewService(st, nil, m, auth.Config{}), auth.HandlerConfig{}),
 		user:   user.NewHandler(user.NewService(st, m)),
-		market: market.NewHandler(market.NewService(st, m)),
+		market: market.NewHandler(market.NewService(st, m, market.Config{})),
 	})
 }
 

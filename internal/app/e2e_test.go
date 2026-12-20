@@ -20,7 +20,10 @@ import (
 	"github.com/SoWieMarkus/narfy-market/internal/user"
 )
 
-const startingBalance = 1000
+const (
+	startingBalance = 1000
+	freeStake       = 50
+)
 
 // testClient talks to a real HTTP server and keeps cookies like a browser.
 type testClient struct {
@@ -40,7 +43,7 @@ func newTestServer(t *testing.T, devLogin bool) *testClient {
 	srv := httptest.NewServer(newRouter("test", st.DB(), m, handlers{
 		auth:   auth.NewHandler(authService, auth.HandlerConfig{DevLoginEnabled: devLogin}),
 		user:   user.NewHandler(user.NewService(st, m)),
-		market: market.NewHandler(market.NewService(st, m)),
+		market: market.NewHandler(market.NewService(st, m, market.Config{FreeStake: freeStake})),
 	}))
 	t.Cleanup(srv.Close)
 	return (&testClient{t: t, base: srv.URL}).newSession()
@@ -175,7 +178,7 @@ func TestEndToEnd(t *testing.T) {
 	if body["replayed"] != true {
 		t.Fatalf("retry was not replayed: %v", body)
 	}
-	alice.expectBalance(900)
+	alice.expectBalance(950) // 50 of the 100 are on the house
 
 	// The portfolio page splits bets into open and settled by marketStatus.
 	status, body = alice.do(http.MethodGet, "/api/v1/me/positions", nil)
@@ -203,13 +206,49 @@ func TestEndToEnd(t *testing.T) {
 	expect(t, "admin resolves market", status, http.StatusOK, body)
 
 	// Alice is the only winner and takes the whole pool of 400.
-	alice.expectBalance(1300)
-	bob.expectBalance(700)
+	alice.expectBalance(1350)
+	bob.expectBalance(750)
 
 	status, body = alice.do(http.MethodPost, "/api/v1/auth/logout", nil)
 	expect(t, "logout", status, http.StatusNoContent, body)
 	status, body = alice.do(http.MethodGet, "/api/v1/me", nil)
 	expect(t, "after logout", status, http.StatusUnauthorized, body)
+}
+
+// The free stake is offered until the first bet in a market.
+func TestFreeStakeOverHTTP(t *testing.T) {
+	t.Parallel()
+	c := newTestServer(t, true)
+	c.login("boss", true)
+	status, body := c.do(http.MethodPost, "/api/v1/admin/markets", map[string]any{
+		"kind": "binary", "title": "Will it snow?", "description": "", "closesAt": time.Now().Add(time.Hour),
+	})
+	expect(t, "create market", status, http.StatusCreated, body)
+	if body["freeStake"] != float64(freeStake) {
+		t.Fatalf("freeStake before the first bet = %v, want %d", body["freeStake"], freeStake)
+	}
+	id, _ := body["id"].(float64)
+	path := "/api/v1/markets/" + strconv.FormatInt(int64(id), 10)
+
+	status, body = c.do(http.MethodPost, path+"/wagers", map[string]any{"side": "yes", "amount": 20},
+		"Idempotency-Key", "11111111-1111-4111-8111-111111111111")
+	expect(t, "free bet", status, http.StatusCreated, body)
+	c.expectBalance(startingBalance)
+
+	status, body = c.do(http.MethodGet, path, nil)
+	expect(t, "get market", status, http.StatusOK, body)
+	if body["freeStake"] != 0.0 {
+		t.Fatalf("freeStake after the first bet = %v, want 0", body["freeStake"])
+	}
+	status, body = c.do(http.MethodGet, "/api/v1/markets", nil)
+	expect(t, "list markets", status, http.StatusOK, body)
+	items, _ := body["items"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("markets: %v", body)
+	}
+	if item, _ := items[0].(map[string]any); item["freeStake"] != 0.0 {
+		t.Fatalf("listed freeStake = %v, want 0", item["freeStake"])
+	}
 }
 
 // The dev login lets anyone in as anyone, it must not exist unless enabled.

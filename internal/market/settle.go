@@ -18,7 +18,8 @@ import (
 // winning side / answer, split proportionally to stake. Numeric markets split the pool by
 // stake * proximity, so being close matters as much as betting big.
 // When nobody can be paid (e.g. nobody bet on the winning side) everyone is
-// refunded instead.
+// refunded instead. Refunds only cover what users paid themselves, the free
+// stake goes back to the house.
 func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.Market, error) {
 	var market store.Market
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
@@ -53,7 +54,7 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 		reason := domain.LedgerReasonPayout
 		if payouts == nil {
 			reason = domain.LedgerReasonRefund
-			payouts = stakes(positions)
+			payouts = ownStakes(positions)
 		}
 		if err := s.settle(ctx, q, id, positions, payouts, reason); err != nil {
 			return err
@@ -75,7 +76,7 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 	return market, nil
 }
 
-// Cancel voids a market and refunds every stake.
+// Cancel voids a market and refunds what every user paid themselves.
 func (s *Service) Cancel(ctx context.Context, id int64, note *string) (store.Market, error) {
 	var market store.Market
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
@@ -86,7 +87,7 @@ func (s *Service) Cancel(ctx context.Context, id int64, note *string) (store.Mar
 		if err != nil {
 			return fmt.Errorf("list positions: %w", err)
 		}
-		if err := s.settle(ctx, q, id, positions, stakes(positions), domain.LedgerReasonRefund); err != nil {
+		if err := s.settle(ctx, q, id, positions, ownStakes(positions), domain.LedgerReasonRefund); err != nil {
 			return err
 		}
 		market, err = q.CancelMarket(ctx, store.CancelMarketParams{ID: id, ResolutionNote: note})
@@ -177,10 +178,11 @@ func positionWeight(market store.Market, p store.Position, res Resolution) float
 	return 0
 }
 
-func stakes(positions []store.ListMarketPositionsRow) []int64 {
+// ownStakes returns what the users paid themselves, without the free stake.
+func ownStakes(positions []store.ListMarketPositionsRow) []int64 {
 	result := make([]int64, len(positions))
 	for i, p := range positions {
-		result[i] = p.Position.Stake
+		result[i] = p.Position.Stake - p.Position.FreeStake
 	}
 	return result
 }

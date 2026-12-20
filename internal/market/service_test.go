@@ -29,11 +29,16 @@ type env struct {
 
 func setup(t *testing.T) env {
 	t.Helper()
+	return setupWith(t, market.Config{})
+}
+
+func setupWith(t *testing.T, cfg market.Config) env {
+	t.Helper()
 	st := storetest.New(t)
 	return env{
 		t:       t,
 		store:   st,
-		markets: market.NewService(st, metrics.New("test", nil)),
+		markets: market.NewService(st, metrics.New("test", nil), cfg),
 		admin:   storetest.User(t, st, "admin", true, 0),
 	}
 }

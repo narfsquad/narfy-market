@@ -15,7 +15,7 @@ import (
 func TestSuggestionLifecycle(t *testing.T) {
 	ctx := context.Background()
 	st := storetest.New(t)
-	markets := market.NewService(st, metrics.New("test", nil))
+	markets := market.NewService(st, metrics.New("test", nil), market.Config{})
 	admin := storetest.User(t, st, "admin", true, 0)
 	alice := storetest.User(t, st, "alice", false, 0)
 

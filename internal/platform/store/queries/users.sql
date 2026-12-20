@@ -35,14 +35,15 @@ WHERE id = @id AND balance >= @amount
 RETURNING balance;
 
 -- name: Leaderboard :many
+-- Only what users paid themselves counts, not the free stake of the house.
 SELECT u.id,
        u.display_name,
        u.avatar_url,
        u.balance,
-       CAST(coalesce(sum(CASE WHEN m.status = 'open' THEN p.stake END), 0) AS INTEGER) AS at_stake
+       CAST(coalesce(sum(CASE WHEN m.status = 'open' THEN p.stake - p.free_stake END), 0) AS INTEGER) AS at_stake
 FROM users u
 LEFT JOIN positions p ON p.user_id = u.id
 LEFT JOIN markets m ON m.id = p.market_id
 GROUP BY u.id
-ORDER BY u.balance + coalesce(sum(CASE WHEN m.status = 'open' THEN p.stake END), 0) DESC, u.id
+ORDER BY u.balance + coalesce(sum(CASE WHEN m.status = 'open' THEN p.stake - p.free_stake END), 0) DESC, u.id
 LIMIT @row_limit;

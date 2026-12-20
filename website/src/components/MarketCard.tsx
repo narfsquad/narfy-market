@@ -17,14 +17,7 @@ export function MarketCard({ market }: { market: Market }) {
       className="group flex flex-col gap-4 card p-5 focus-ring transition hover:-translate-y-0.5 hover:border-copium/30 hover:shadow-copium/5"
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={market.status} />
-          {market.hasBet && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
-              <CircleCheck className="size-3.5 text-yes" /> You bet
-            </span>
-          )}
-        </span>
+        <StatusBadge status={market.status} />
         <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
           {market.kind === 'numeric' && <Hash className="size-3.5" />}
           {market.kind === 'choice' && <ListChecks className="size-3.5" />}
@@ -47,6 +40,14 @@ export function MarketCard({ market }: { market: Market }) {
 
       <div className="mt-auto flex flex-col gap-3">
         <MarketOutcome market={market} />
+        {market.myStake > 0 && (
+          <div className="flex items-center justify-between rounded-xl bg-copium/8 px-3 py-2 text-sm">
+            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+              <CircleCheck className="size-4 text-copium" /> Your bet
+            </span>
+            <Copium amount={market.myStake} className="text-white" />
+          </div>
+        )}
         <div className="flex items-center justify-between text-xs text-zinc-400">
           <Copium amount={market.pool.total} className="text-zinc-200" />
           <span className="inline-flex items-center gap-1">

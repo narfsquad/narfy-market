@@ -93,9 +93,9 @@ type Response struct {
 	// FreeStake is how much of the caller's next bet the house pays. It only
 	// covers the first bet in a market, so it is 0 afterwards.
 	FreeStake int64 `json:"freeStake"`
-	// HasBet is true when the caller has a stake in this market.
-	HasBet bool     `json:"hasBet"`
-	Tags   []string `json:"tags"`
+	// MyStake is what the caller has bet here in total, including the free stake.
+	MyStake int64    `json:"myStake"`
+	Tags    []string `json:"tags"`
 	// Options lists the answers of choice markets in display order, empty otherwise.
 	Options []OptionResponse `json:"options"`
 }
@@ -178,8 +178,7 @@ func PublicStatus(status domain.MarketStatus, closesAt, now time.Time) string {
 // options are the answers of a choice market and nil for other kinds.
 func ToResponse(
 	m store.Market,
-	totalPool, yesPool, participants, freeStake int64,
-	hasBet bool,
+	totalPool, yesPool, participants, freeStake, myStake int64,
 	options []store.ListOptionPoolsRow,
 	now time.Time,
 ) Response {
@@ -224,7 +223,7 @@ func ToResponse(
 			Participants:   participants,
 		},
 		FreeStake: freeStake,
-		HasBet:    hasBet,
+		MyStake:   myStake,
 		Tags:      DecodeTags(m.Tags),
 		Options:   optionResponses,
 	}

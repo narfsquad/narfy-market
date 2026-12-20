@@ -177,7 +177,7 @@ SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.cl
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
-       CAST(coalesce(max(p.user_id = ?1), 0) AS BOOLEAN)                 AS viewer_has_bet
+       CAST(coalesce(sum(CASE WHEN p.user_id = ?1 THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.id = ?2
@@ -194,7 +194,7 @@ type GetMarketWithStatsRow struct {
 	TotalPool    int64
 	YesPool      int64
 	Participants int64
-	ViewerHasBet bool
+	ViewerStake  int64
 }
 
 func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStatsParams) (GetMarketWithStatsRow, error) {
@@ -221,7 +221,7 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStats
 		&i.TotalPool,
 		&i.YesPool,
 		&i.Participants,
-		&i.ViewerHasBet,
+		&i.ViewerStake,
 	)
 	return i, err
 }
@@ -231,7 +231,7 @@ SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.cl
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
-       CAST(coalesce(max(p.user_id = ?1), 0) AS BOOLEAN)                 AS viewer_has_bet
+       CAST(coalesce(sum(CASE WHEN p.user_id = ?1 THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.status = coalesce(CAST(?2 AS TEXT), m.status)
@@ -249,7 +249,7 @@ type ListMarketsWithStatsRow struct {
 	TotalPool    int64
 	YesPool      int64
 	Participants int64
-	ViewerHasBet bool
+	ViewerStake  int64
 }
 
 func (q *Queries) ListMarketsWithStats(ctx context.Context, arg ListMarketsWithStatsParams) ([]ListMarketsWithStatsRow, error) {
@@ -282,7 +282,7 @@ func (q *Queries) ListMarketsWithStats(ctx context.Context, arg ListMarketsWithS
 			&i.TotalPool,
 			&i.YesPool,
 			&i.Participants,
-			&i.ViewerHasBet,
+			&i.ViewerStake,
 		); err != nil {
 			return nil, err
 		}

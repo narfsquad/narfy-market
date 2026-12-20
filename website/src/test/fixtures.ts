@@ -17,7 +17,7 @@ export const baseMarket: Market = {
   createdAt: '2029-01-01T00:00:00Z',
   pool: { total: 0, yes: 0, no: 0, yesProbability: 0.5, participants: 0 },
   freeStake: 0,
-  hasBet: false,
+  myStake: 0,
   tags: [],
   options: [],
 }

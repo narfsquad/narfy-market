@@ -11,7 +11,7 @@ SELECT sqlc.embed(m),
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
-       CAST(coalesce(max(p.user_id = @viewer_id), 0) AS BOOLEAN)                 AS viewer_has_bet
+       CAST(coalesce(sum(CASE WHEN p.user_id = @viewer_id THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.status = coalesce(CAST(sqlc.narg(status) AS TEXT), m.status)
@@ -23,7 +23,7 @@ SELECT sqlc.embed(m),
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
-       CAST(coalesce(max(p.user_id = @viewer_id), 0) AS BOOLEAN)                 AS viewer_has_bet
+       CAST(coalesce(sum(CASE WHEN p.user_id = @viewer_id THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.id = @id

@@ -57,8 +57,8 @@ export interface Market {
   pool: Pool
   /** How much of your next bet the house pays, 0 once you have bet here. */
   freeStake: number
-  /** Whether you have a stake in this market. */
-  hasBet: boolean
+  /** What you have bet here in total, including the free stake. */
+  myStake: number
   tags: string[]
   /** Answers of a choice market in display order, empty for other kinds. */
   options: MarketOption[]

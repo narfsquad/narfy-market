@@ -8,10 +8,10 @@ import type { Market } from '@/api/types'
 import { MarketCard } from '@/components/MarketCard'
 import { RequestMarketButton } from '@/components/RequestMarketDialog'
 import { Tag } from '@/components/tags'
-import { Avatar, Button, Copium, EmptyState, Spinner } from '@/components/ui'
+import { Avatar, Button, Copium, EmptyState, inputClass, Spinner } from '@/components/ui'
+import { historySorts, liveSorts, sortOpenMarkets } from '@/lib/sort'
 
 const isSettled = (m: Market) => m.status === 'resolved' || m.status === 'cancelled'
-const settledAt = (m: Market) => m.resolvedAt ?? m.closesAt
 
 export function Markets() {
   const { data: me } = useMe()
@@ -20,8 +20,10 @@ export function Markets() {
   const [params, setParams] = useSearchParams()
   const showHistory = params.get('view') === 'history'
   const activeTag = params.get('tag')
+  const sorts = showHistory ? historySorts : liveSorts
+  const sort = sorts.find((s) => s.id === params.get('sort')) ?? sorts[0]
 
-  const setParam = (key: 'view' | 'tag', value: string | null) =>
+  const setParam = (key: 'view' | 'tag' | 'sort', value: string | null) =>
     setParams((prev) => {
       const next = new URLSearchParams(prev)
       if (value === null) next.delete(key)
@@ -34,12 +36,13 @@ export function Markets() {
   const tags = [...new Set([...inView.flatMap((m) => m.tags), ...(activeTag ? [activeTag] : [])])]
   const visible = inView.filter((m) => activeTag === null || m.tags.includes(activeTag))
 
-  // The API sorts by closing time, toSorted is stable and keeps that order.
-  const open = visible
-    .filter((m) => m.status === 'open')
-    .toSorted((a, b) => Number(a.hasBet) - Number(b.hasBet))
-  const waiting = visible.filter((m) => m.status === 'closed')
-  const history = visible.toSorted((a, b) => settledAt(b).localeCompare(settledAt(a)))
+  const open = sortOpenMarkets(
+    visible.filter((m) => m.status === 'open'),
+    sort,
+  )
+  // Too late to bet here, so there is no point in listing those without one first.
+  const waiting = visible.filter((m) => m.status === 'closed').toSorted(sort.compare)
+  const history = visible.toSorted(sort.compare)
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -67,23 +70,41 @@ export function Markets() {
           </div>
         </div>
 
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
-            {tags
-              .toSorted((a, b) => a.localeCompare(b))
-              .map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-pressed={tag === activeTag}
-                  onClick={() => setParam('tag', tag === activeTag ? null : tag)}
-                  className="rounded-md focus-ring transition hover:brightness-125"
-                >
-                  <Tag name={tag} active={tag === activeTag} />
-                </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+              {tags
+                .toSorted((a, b) => a.localeCompare(b))
+                .map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={tag === activeTag}
+                    onClick={() => setParam('tag', tag === activeTag ? null : tag)}
+                    className="rounded-md focus-ring transition hover:brightness-125"
+                  >
+                    <Tag name={tag} active={tag === activeTag} />
+                  </button>
+                ))}
+            </div>
+          )}
+          <label className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap text-zinc-400">
+            Sort by
+            <select
+              className={clsx(inputClass, 'w-auto scheme-dark')}
+              value={sort.id}
+              onChange={(e) =>
+                setParam('sort', e.target.value === sorts[0].id ? null : e.target.value)
+              }
+            >
+              {sorts.map((s) => (
+                <option key={s.id} value={s.id} className="bg-ink-850">
+                  {s.label}
+                </option>
               ))}
-          </div>
-        )}
+            </select>
+          </label>
+        </div>
 
         {isPending ? (
           <Spinner />

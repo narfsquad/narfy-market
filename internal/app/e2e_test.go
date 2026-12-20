@@ -227,8 +227,8 @@ func TestFreeStakeOverHTTP(t *testing.T) {
 	if body["freeStake"] != float64(freeStake) {
 		t.Fatalf("freeStake before the first bet = %v, want %d", body["freeStake"], freeStake)
 	}
-	if body["hasBet"] != false {
-		t.Fatalf("hasBet before the first bet = %v, want false", body["hasBet"])
+	if body["myStake"] != 0.0 {
+		t.Fatalf("myStake before the first bet = %v, want 0", body["myStake"])
 	}
 	id, _ := body["id"].(float64)
 	path := "/api/v1/markets/" + strconv.FormatInt(int64(id), 10)
@@ -240,8 +240,8 @@ func TestFreeStakeOverHTTP(t *testing.T) {
 
 	status, body = c.do(http.MethodGet, path, nil)
 	expect(t, "get market", status, http.StatusOK, body)
-	if body["freeStake"] != 0.0 || body["hasBet"] != true {
-		t.Fatalf("after the first bet freeStake = %v, want 0, hasBet = %v, want true", body["freeStake"], body["hasBet"])
+	if body["freeStake"] != 0.0 || body["myStake"] != 20.0 {
+		t.Fatalf("after the first bet freeStake = %v, want 0, myStake = %v, want 20", body["freeStake"], body["myStake"])
 	}
 	status, body = c.do(http.MethodGet, "/api/v1/markets", nil)
 	expect(t, "list markets", status, http.StatusOK, body)

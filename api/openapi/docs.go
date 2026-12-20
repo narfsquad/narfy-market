@@ -1599,10 +1599,6 @@ const docTemplate = `{
                     "description": "FreeStake is how much of the caller's next bet the house pays. It only\ncovers the first bet in a market, so it is 0 afterwards.",
                     "type": "integer"
                 },
-                "hasBet": {
-                    "description": "HasBet is true when the caller has a stake in this market.",
-                    "type": "boolean"
-                },
                 "id": {
                     "type": "integer"
                 },
@@ -1613,6 +1609,10 @@ const docTemplate = `{
                         "numeric",
                         "choice"
                     ]
+                },
+                "myStake": {
+                    "description": "MyStake is what the caller has bet here in total, including the free stake.",
+                    "type": "integer"
                 },
                 "options": {
                     "description": "Options lists the answers of choice markets in display order, empty otherwise.",

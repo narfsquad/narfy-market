@@ -83,7 +83,10 @@ export function TagsField({
           ref={input}
           id={id}
           aria-describedby={`${id}-hint`}
-          className="h-6 min-w-24 flex-1 bg-transparent px-1 text-zinc-100 outline-none placeholder:text-zinc-600"
+          className={clsx(
+            'h-6 flex-1 bg-transparent px-1 text-zinc-100 outline-none placeholder:text-zinc-600',
+            full ? 'min-w-4' : 'min-w-24',
+          )}
           value={text}
           onChange={(e) => change(e.target.value)}
           onKeyDown={keyDown}

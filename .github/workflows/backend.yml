@@ -1,0 +1,99 @@
+name: Backend
+
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'sqlc.yaml'
+      - '.golangci.yml'
+      - 'Makefile'
+      - 'deploy/backend.Dockerfile*'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'sqlc.yaml'
+      - '.golangci.yml'
+      - 'Makefile'
+      - 'deploy/backend.Dockerfile*'
+      - '.github/workflows/backend.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # renovate: datasource=github-releases depName=golangci/golangci-lint
+  GOLANGCI_LINT_VERSION: v2.15.0
+  # renovate: datasource=github-releases depName=sqlc-dev/sqlc
+  SQLC_VERSION: 1.31.1
+  # renovate: datasource=go depName=github.com/swaggo/swag
+  SWAG_VERSION: v1.16.6
+
+jobs:
+  # One job instead of three: every job pays for its own checkout and setup
+  # and is billed in whole minutes. Each check runs even if an earlier one
+  # failed, so a single run shows all problems.
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: sqlc-dev/setup-sqlc@bac53b7fb28c039a6c7f5736fd1e89744021bdd6 # v5.0.0
+        with:
+          sqlc-version: ${{ env.SQLC_VERSION }}
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+
+      - name: sqlc is up to date
+        if: ${{ !cancelled() }}
+        run: sqlc diff
+      - name: OpenAPI spec is up to date
+        if: ${{ !cancelled() }}
+        run: |
+          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} fmt
+          go run github.com/swaggo/swag/cmd/swag@${SWAG_VERSION} init -d cmd/narfy,internal -g main.go -o api/openapi --parseInternal --parseDependencyLevel 1 --outputTypes go,json,yaml
+          git diff --exit-code || (echo "::error::Run 'make generate' and commit the result" && exit 1)
+      - name: go mod tidy
+        if: ${{ !cancelled() }}
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: go build ./...
+      # Tests create their own SQLite files, no services needed.
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+      - name: Coverage summary
+        if: ${{ !cancelled() && hashFiles('coverage.out') != '' }}
+        run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('coverage.out') != '' }}
+        with:
+          name: backend-coverage
+          path: coverage.out

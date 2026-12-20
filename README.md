@@ -30,7 +30,7 @@ narfy-market/
 ├── monitoring/           Prometheus config, alert rules, Grafana dashboard
 ├── deploy/               Dockerfiles for the backend and website images
 ├── dev/                  local Docker Compose stack
-└── .github/              CI and PR title workflows
+└── .github/              check, image and PR title workflows
 ```
 
 ### How the backend packages depend on each other
@@ -161,16 +161,20 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 
 ## CI/CD
 
-- **CI** (`ci.yml`): path filters run only the backend or website jobs that are
-  affected. Backend: golangci-lint, generated-code drift check, tests with race
-  detector. Website: oxfmt, oxlint (type aware), tsc, vitest, build. Docker
-  images are built on PRs and pushed to GHCR on `main` (`:main`, `:sha-…`).
-  `CI OK` is the single required status check for branch protection.
+- **Checks** (`backend.yml`, `website.yml`): run on PRs and on `main`, each only
+  when its own files change. Backend: golangci-lint, generated-code drift check,
+  tests with race detector. Website: npm signature audit, oxfmt, oxlint (type
+  aware), tsc, vitest, build.
+- **Images** (`release-backend.yml`, `release-website.yml`): build and push to GHCR
+  when the sources change on `main` (`:latest`, `:main`, `:sha-…`), or when started
+  by hand. They run alongside the checks and do not wait for them.
 - **PR titles** must follow [Conventional Commits](https://www.conventionalcommits.org)
   (`feat(website): …`), since squash merges use them as the commit message.
 - **Renovate** groups and automerges safe updates, including the tool versions in CI.
 
 ### Repository setup checklist
 
-1. Branch protection on `main`: require PRs, squash merge only, required check `CI OK`.
+1. Branch protection on `main`: require PRs, squash merge only. Do not make
+   `Backend` or `Website` required checks: a PR that does not touch their files never
+   starts them and would wait forever.
 2. Install the [Renovate app](https://github.com/apps/renovate).

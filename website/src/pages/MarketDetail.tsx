@@ -103,7 +103,15 @@ function Header({ market }: { market: Market }) {
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-400">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-400">
+        {market.creator && (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Avatar name={market.creator.displayName} url={market.creator.avatarUrl} size="sm" />
+            <span className="truncate">
+              by <span className="text-zinc-100">{market.creator.displayName}</span>
+            </span>
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           Pool <Copium amount={market.pool.total} className="text-zinc-100" />
         </span>

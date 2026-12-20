@@ -15,6 +15,7 @@ export const baseMarket: Market = {
   resolutionNote: null,
   resolvedAt: null,
   createdAt: '2029-01-01T00:00:00Z',
+  creator: { id: 1, displayName: 'Alice', avatarUrl: null },
   pool: { total: 0, yes: 0, no: 0, yesProbability: 0.5, participants: 0 },
   freeStake: 0,
   myStake: 0,

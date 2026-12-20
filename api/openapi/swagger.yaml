@@ -115,6 +115,15 @@ definitions:
     - kind
     - title
     type: object
+  market.CreatorResponse:
+    properties:
+      avatarUrl:
+        type: string
+      displayName:
+        type: string
+      id:
+        type: integer
+    type: object
   market.HistoryPointResponse:
     properties:
       options:
@@ -342,6 +351,12 @@ definitions:
         type: string
       createdAt:
         type: string
+      creator:
+        allOf:
+        - $ref: '#/definitions/market.CreatorResponse'
+        description: |-
+          Creator is who created the market, or suggested it if it started as a
+          suggestion. Null when that user no longer exists.
       description:
         type: string
       freeStake:

@@ -1278,6 +1278,20 @@ const docTemplate = `{
                 }
             }
         },
+        "market.CreatorResponse": {
+            "type": "object",
+            "properties": {
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "displayName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
         "market.HistoryPointResponse": {
             "type": "object",
             "properties": {
@@ -1591,6 +1605,14 @@ const docTemplate = `{
                 },
                 "createdAt": {
                     "type": "string"
+                },
+                "creator": {
+                    "description": "Creator is who created the market, or suggested it if it started as a\nsuggestion. Null when that user no longer exists.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/market.CreatorResponse"
+                        }
+                    ]
                 },
                 "description": {
                     "type": "string"

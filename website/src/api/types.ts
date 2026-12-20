@@ -39,6 +39,12 @@ export interface MarketOption {
   probability: number
 }
 
+export interface Creator {
+  id: number
+  displayName: string
+  avatarUrl: string | null
+}
+
 export interface Market {
   id: number
   kind: MarketKind
@@ -54,6 +60,8 @@ export interface Market {
   resolutionNote: string | null
   resolvedAt: string | null
   createdAt: string
+  /** Who created or suggested the market, null if that user is gone. */
+  creator: Creator | null
   pool: Pool
   /** How much of your next bet the house pays, 0 once you have bet here. */
   freeStake: number

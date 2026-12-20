@@ -174,11 +174,14 @@ func (q *Queries) GetMarketOption(ctx context.Context, id int64) (MarketOption, 
 
 const getMarketWithStats = `-- name: GetMarketWithStats :one
 SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at, m.tags,
+       u.display_name AS creator_name,
+       u.avatar_url   AS creator_avatar_url,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
        CAST(coalesce(sum(CASE WHEN p.user_id = ?1 THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
+LEFT JOIN users u ON u.id = m.created_by
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.id = ?2
 GROUP BY m.id
@@ -190,11 +193,13 @@ type GetMarketWithStatsParams struct {
 }
 
 type GetMarketWithStatsRow struct {
-	Market       Market
-	TotalPool    int64
-	YesPool      int64
-	Participants int64
-	ViewerStake  int64
+	Market           Market
+	CreatorName      *string
+	CreatorAvatarUrl *string
+	TotalPool        int64
+	YesPool          int64
+	Participants     int64
+	ViewerStake      int64
 }
 
 func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStatsParams) (GetMarketWithStatsRow, error) {
@@ -218,6 +223,8 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStats
 		&i.Market.CreatedAt,
 		&i.Market.UpdatedAt,
 		&i.Market.Tags,
+		&i.CreatorName,
+		&i.CreatorAvatarUrl,
 		&i.TotalPool,
 		&i.YesPool,
 		&i.Participants,
@@ -228,11 +235,14 @@ func (q *Queries) GetMarketWithStats(ctx context.Context, arg GetMarketWithStats
 
 const listMarketsWithStats = `-- name: ListMarketsWithStats :many
 SELECT m.id, m.kind, m.status, m.title, m.description, m.unit, m.tolerance, m.closes_at, m.resolved_outcome, m.resolved_value, m.resolved_option_id, m.resolution_note, m.resolved_at, m.created_by, m.created_at, m.updated_at, m.tags,
+       u.display_name AS creator_name,
+       u.avatar_url   AS creator_avatar_url,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
        CAST(coalesce(sum(CASE WHEN p.user_id = ?1 THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
+LEFT JOIN users u ON u.id = m.created_by
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.status = coalesce(CAST(?2 AS TEXT), m.status)
 GROUP BY m.id
@@ -245,11 +255,13 @@ type ListMarketsWithStatsParams struct {
 }
 
 type ListMarketsWithStatsRow struct {
-	Market       Market
-	TotalPool    int64
-	YesPool      int64
-	Participants int64
-	ViewerStake  int64
+	Market           Market
+	CreatorName      *string
+	CreatorAvatarUrl *string
+	TotalPool        int64
+	YesPool          int64
+	Participants     int64
+	ViewerStake      int64
 }
 
 func (q *Queries) ListMarketsWithStats(ctx context.Context, arg ListMarketsWithStatsParams) ([]ListMarketsWithStatsRow, error) {
@@ -279,6 +291,8 @@ func (q *Queries) ListMarketsWithStats(ctx context.Context, arg ListMarketsWithS
 			&i.Market.CreatedAt,
 			&i.Market.UpdatedAt,
 			&i.Market.Tags,
+			&i.CreatorName,
+			&i.CreatorAvatarUrl,
 			&i.TotalPool,
 			&i.YesPool,
 			&i.Participants,

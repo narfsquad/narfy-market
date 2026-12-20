@@ -8,7 +8,7 @@ import { marketResult } from '@/lib/options'
 import { OptionBars } from './OptionBars'
 import { ProbabilityBar } from './ProbabilityBar'
 import { Tag } from './tags'
-import { Copium, StatusBadge } from './ui'
+import { Avatar, Copium, StatusBadge } from './ui'
 
 export function MarketCard({ market }: { market: Market }) {
   return (
@@ -28,6 +28,12 @@ export function MarketCard({ market }: { market: Market }) {
       <h3 className="font-display text-lg leading-snug font-semibold text-balance group-hover:text-white">
         {market.title}
       </h3>
+      {market.creator && (
+        <div className="-mt-2 flex items-center gap-1.5 text-xs text-zinc-400">
+          <Avatar name={market.creator.displayName} url={market.creator.avatarUrl} size="sm" />
+          <span className="truncate">by {market.creator.displayName}</span>
+        </div>
+      )}
       {market.tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
           {market.tags.map((tag) => (

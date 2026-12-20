@@ -8,11 +8,14 @@ SELECT * FROM markets WHERE id = ?;
 
 -- name: ListMarketsWithStats :many
 SELECT sqlc.embed(m),
+       u.display_name AS creator_name,
+       u.avatar_url   AS creator_avatar_url,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
        CAST(coalesce(sum(CASE WHEN p.user_id = @viewer_id THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
+LEFT JOIN users u ON u.id = m.created_by
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.status = coalesce(CAST(sqlc.narg(status) AS TEXT), m.status)
 GROUP BY m.id
@@ -20,11 +23,14 @@ ORDER BY m.closes_at, m.id;
 
 -- name: GetMarketWithStats :one
 SELECT sqlc.embed(m),
+       u.display_name AS creator_name,
+       u.avatar_url   AS creator_avatar_url,
        CAST(coalesce(sum(p.stake), 0) AS INTEGER)                                AS total_pool,
        CAST(coalesce(sum(CASE WHEN p.side = 'yes' THEN p.stake END), 0) AS INTEGER) AS yes_pool,
        CAST(count(DISTINCT p.user_id) AS INTEGER)                                AS participants,
        CAST(coalesce(sum(CASE WHEN p.user_id = @viewer_id THEN p.stake END), 0) AS INTEGER) AS viewer_stake
 FROM markets m
+LEFT JOIN users u ON u.id = m.created_by
 LEFT JOIN positions p ON p.market_id = m.id
 WHERE m.id = @id
 GROUP BY m.id;

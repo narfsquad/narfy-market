@@ -72,6 +72,13 @@ type OptionResponse struct {
 	Probability float64 `json:"probability"`
 }
 
+// CreatorResponse is the user who created a market.
+type CreatorResponse struct {
+	ID          int64   `json:"id"`
+	DisplayName string  `json:"displayName"`
+	AvatarURL   *string `json:"avatarUrl"`
+}
+
 type Response struct {
 	ID          int64   `json:"id"`
 	Kind        string  `json:"kind"   enums:"binary,numeric,choice"`
@@ -85,11 +92,14 @@ type Response struct {
 	ResolvedOutcome *string   `json:"resolvedOutcome" enums:"yes,no"`
 	ResolvedValue   *float64  `json:"resolvedValue"`
 	// ResolvedOptionID is the winning answer of a resolved choice market.
-	ResolvedOptionID *int64       `json:"resolvedOptionId"`
-	ResolutionNote   *string      `json:"resolutionNote"`
-	ResolvedAt       *time.Time   `json:"resolvedAt"`
-	CreatedAt        time.Time    `json:"createdAt"`
-	Pool             PoolResponse `json:"pool"`
+	ResolvedOptionID *int64     `json:"resolvedOptionId"`
+	ResolutionNote   *string    `json:"resolutionNote"`
+	ResolvedAt       *time.Time `json:"resolvedAt"`
+	CreatedAt        time.Time  `json:"createdAt"`
+	// Creator is who created the market, or suggested it if it started as a
+	// suggestion. Null when that user no longer exists.
+	Creator *CreatorResponse `json:"creator"`
+	Pool    PoolResponse     `json:"pool"`
 	// FreeStake is how much of the caller's next bet the house pays. It only
 	// covers the first bet in a market, so it is 0 afterwards.
 	FreeStake int64 `json:"freeStake"`
@@ -174,10 +184,19 @@ func PublicStatus(status domain.MarketStatus, closesAt, now time.Time) string {
 	return string(status)
 }
 
+// toCreator maps the joined creator columns of a market, nil when there is none.
+func toCreator(id *int64, name, avatarURL *string) *CreatorResponse {
+	if id == nil || name == nil {
+		return nil
+	}
+	return &CreatorResponse{ID: *id, DisplayName: *name, AvatarURL: avatarURL}
+}
+
 // ToResponse maps a market with its pool statistics to the API representation.
 // options are the answers of a choice market and nil for other kinds.
 func ToResponse(
 	m store.Market,
+	creator *CreatorResponse,
 	totalPool, yesPool, participants, freeStake, myStake int64,
 	options []store.ListOptionPoolsRow,
 	now time.Time,
@@ -215,6 +234,7 @@ func ToResponse(
 		ResolutionNote:   m.ResolutionNote,
 		ResolvedAt:       m.ResolvedAt,
 		CreatedAt:        m.CreatedAt,
+		Creator:          creator,
 		Pool: PoolResponse{
 			Total:          totalPool,
 			Yes:            yesPool,

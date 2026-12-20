@@ -1,4 +1,5 @@
 import type { Market } from '@/api/types'
+import { i18n } from '@/i18n'
 
 import { formatValue } from './format'
 
@@ -39,7 +40,9 @@ export function optionColor(index: number) {
 
 /** Human readable result of a resolved market. */
 export function marketResult(market: Market) {
-  if (market.kind === 'binary') return (market.resolvedOutcome ?? '').toUpperCase()
+  if (market.kind === 'binary') {
+    return market.resolvedOutcome ? i18n.t(`common.${market.resolvedOutcome}`).toUpperCase() : ''
+  }
   if (market.kind === 'choice') {
     return market.options.find((o) => o.id === market.resolvedOptionId)?.label ?? ''
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   Area,
   AreaChart,
@@ -14,7 +15,7 @@ import {
 } from 'recharts'
 
 import type { HistoryPoint, MarketOption, Position } from '@/api/types'
-import { formatDate, formatNumber, formatPercent } from '@/lib/format'
+import { formatDate, formatNumber, formatPercent, formatTick } from '@/lib/format'
 import { crowdEstimate, histogram } from '@/lib/odds'
 import { optionColor } from '@/lib/options'
 import { evenTicks } from '@/lib/ticks'
@@ -30,14 +31,6 @@ const tooltipStyle = {
   labelStyle: { color: '#a1a1aa' },
 } as const
 
-const timeTick = (t: number) =>
-  new Date(t).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
 /** X axis props for a timeline from `from` to `to` (ms timestamps). */
 function timeAxis(from: number, to: number) {
   return {
@@ -47,13 +40,14 @@ function timeAxis(from: number, to: number) {
     scale: 'time',
     domain: [from, to],
     ticks: evenTicks(from, to),
-    tickFormatter: timeTick,
+    tickFormatter: formatTick,
     minTickGap: 60,
   } as const
 }
 
 /** Implied YES probability after every bet. */
 export function ProbabilityChart({ points, until }: { points: HistoryPoint[]; until: number }) {
+  const { t } = useTranslation()
   // Start at 50% so the very first bet is visible as a move, and carry the
   // last value forward to `until` so the line spans the market's lifetime.
   const first = points[0] ? new Date(points[0].t).getTime() : until
@@ -84,10 +78,10 @@ export function ProbabilityChart({ points, until }: { points: HistoryPoint[]; un
         <ReferenceLine y={0.5} stroke="rgb(255 255 255 / 0.15)" strokeDasharray="4 4" />
         <Tooltip
           {...tooltipStyle}
-          labelFormatter={(t) =>
-            typeof t === 'number' ? formatDate(new Date(t).toISOString()) : ''
+          labelFormatter={(time) =>
+            typeof time === 'number' ? formatDate(new Date(time).toISOString()) : ''
           }
-          formatter={(v) => [formatPercent(Number(v)), 'YES']}
+          formatter={(v) => [formatPercent(Number(v)), t('common.yes').toUpperCase()]}
         />
         <Area
           type="stepAfter"
@@ -112,6 +106,8 @@ export function OptionChart({
   points: HistoryPoint[]
   until: number
 }) {
+  // Renders again with the date format of the new language.
+  useTranslation()
   // Every answer starts equally likely; answers nobody bet on yet are at 0%.
   const start = Object.fromEntries(options.map((o) => [`o${o.id}`, 1 / options.length]))
   const rows = points.map((point) => ({
@@ -137,8 +133,8 @@ export function OptionChart({
         />
         <Tooltip
           {...tooltipStyle}
-          labelFormatter={(t) =>
-            typeof t === 'number' ? formatDate(new Date(t).toISOString()) : ''
+          labelFormatter={(time) =>
+            typeof time === 'number' ? formatDate(new Date(time).toISOString()) : ''
           }
           formatter={(v, key) => [formatPercent(Number(v)), labels[String(key)] ?? '']}
         />
@@ -168,6 +164,7 @@ export function GuessChart({
   resolvedValue: number | null
   unit: string | null
 }) {
+  const { t } = useTranslation()
   const guesses = positions.flatMap((p) =>
     p.guess === null ? [] : [{ guess: p.guess, stake: p.stake }],
   )
@@ -186,7 +183,7 @@ export function GuessChart({
     <div className="flex flex-col gap-3">
       {estimate !== null && (
         <p className="text-sm text-zinc-400">
-          Crowd estimate:{' '}
+          {t('market.crowdEstimate')}{' '}
           <span className="font-semibold text-copium">
             {formatNumber(estimate)}
             {suffix}
@@ -210,7 +207,7 @@ export function GuessChart({
               x={resultBucket}
               stroke="#c6ff3d"
               strokeWidth={2}
-              label={{ value: 'Result', fill: '#c6ff3d', fontSize: 11, position: 'top' }}
+              label={{ value: t('market.result'), fill: '#c6ff3d', fontSize: 11, position: 'top' }}
             />
           )}
         </BarChart>

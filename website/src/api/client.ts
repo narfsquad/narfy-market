@@ -1,3 +1,5 @@
+import { describeProblem } from '@/i18n/api-error'
+
 import type { Problem } from './types'
 
 /** Error thrown for every non-2xx response, carrying the RFC 9457 problem. */
@@ -12,11 +14,9 @@ export class ApiError extends Error {
     this.problem = problem
   }
 
-  /** Human readable message including field level validation errors. */
+  /** Message for the user, in their language and with field level validation errors. */
   get description(): string {
-    const fields = this.problem?.errors?.map((e) => `${e.field} ${e.message}`).join(', ')
-    if (fields) return `${this.message}: ${fields}`
-    return this.message
+    return describeProblem(this.status, this.problem)
   }
 }
 

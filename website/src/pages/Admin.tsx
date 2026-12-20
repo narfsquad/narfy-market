@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { Check, Gavel, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
@@ -30,26 +31,22 @@ import {
   Modal,
   StatusBadge,
 } from '@/components/ui'
-import { formatDate, formatRelative } from '@/lib/format'
+import { i18n } from '@/i18n'
+import { formatDate, formatNumber, formatRelative } from '@/lib/format'
 import { optionColor } from '@/lib/options'
 
 const onError = (err: Error) =>
-  toast.error(err instanceof ApiError ? err.description : 'Something went wrong')
+  toast.error(err instanceof ApiError ? err.description : i18n.t('common.somethingWrong'))
 
-const kindLabels: Record<MarketRequest['kind'], string> = {
-  binary: 'Yes / No',
-  numeric: 'Number',
-  choice: 'Multiple choice',
-}
-
-const sections = ['Suggestions', 'Resolve', 'Create', 'Copium'] as const
+const sections = ['suggestions', 'resolve', 'create', 'copium'] as const
 type Section = (typeof sections)[number]
 
 export function Admin() {
-  const [section, setSection] = useState<Section>('Suggestions')
+  const { t } = useTranslation()
+  const [section, setSection] = useState<Section>('suggestions')
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold tracking-tight">Admin</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight">{t('admin.title')}</h1>
       <div className="flex w-fit flex-wrap gap-1 rounded-xl bg-ink-850 p-1">
         {sections.map((s) => (
           <button
@@ -60,22 +57,23 @@ export function Admin() {
               section === s ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
             )}
           >
-            {s}
+            {t(`admin.section.${s}`)}
           </button>
         ))}
       </div>
-      {section === 'Suggestions' && <RequestQueue />}
-      {section === 'Resolve' && <ResolveQueue />}
-      {section === 'Create' && <CreateMarket />}
-      {section === 'Copium' && <GrantCopium />}
+      {section === 'suggestions' && <RequestQueue />}
+      {section === 'resolve' && <ResolveQueue />}
+      {section === 'create' && <CreateMarket />}
+      {section === 'copium' && <GrantCopium />}
     </div>
   )
 }
 
 function RequestQueue() {
+  const { t } = useTranslation()
   const { data: requests = [] } = useMarketRequests('pending')
   if (requests.length === 0)
-    return <EmptyState title="Inbox zero">No pending suggestions.</EmptyState>
+    return <EmptyState title={t('admin.inboxZero')}>{t('admin.inboxZeroHint')}</EmptyState>
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {requests.map((r) => (
@@ -86,6 +84,7 @@ function RequestQueue() {
 }
 
 function RequestCard({ request }: { request: MarketRequest }) {
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState('')
   const update = useUpdateMarketRequest()
@@ -97,10 +96,10 @@ function RequestCard({ request }: { request: MarketRequest }) {
     <article className="flex flex-col gap-3 card p-5">
       <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
         <span>
-          by <span className="text-zinc-200">{request.requesterName}</span> ·{' '}
+          {t('common.by')} <span className="text-zinc-200">{request.requesterName}</span> ·{' '}
           {formatRelative(request.createdAt)}
         </span>
-        <span>{kindLabels[request.kind]}</span>
+        <span>{t(`admin.kind.${request.kind}`)}</span>
       </div>
       <h3 className="font-display text-lg font-semibold">{request.title}</h3>
       {request.description && (
@@ -116,7 +115,7 @@ function RequestCard({ request }: { request: MarketRequest }) {
         </ul>
       )}
       {request.tags.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('common.tags')}>
           {request.tags.map((tag) => (
             <li key={tag}>
               <Tag name={tag} />
@@ -126,21 +125,21 @@ function RequestCard({ request }: { request: MarketRequest }) {
       )}
       <dl className="grid grid-cols-2 gap-2 text-xs text-zinc-400">
         <div>
-          <dt>Closes</dt>
+          <dt>{t('admin.closes')}</dt>
           <dd className="text-zinc-200">{request.closesAt ? formatDate(request.closesAt) : '—'}</dd>
         </div>
         {request.kind === 'numeric' && (
           <div>
-            <dt>Tolerance</dt>
+            <dt>{t('common.tolerance')}</dt>
             <dd className="text-zinc-200">
-              {request.tolerance ?? '—'} {request.unit}
+              {request.tolerance === null ? '—' : formatNumber(request.tolerance)} {request.unit}
             </dd>
           </div>
         )}
       </dl>
       <input
         className={inputClass}
-        placeholder="Note for the requester (optional)"
+        placeholder={t('admin.notePlaceholder')}
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
@@ -152,14 +151,14 @@ function RequestCard({ request }: { request: MarketRequest }) {
           onClick={() =>
             approve.mutate(
               { id: request.id, note: noteOrUndefined },
-              { onSuccess: () => toast.success('Market is live!'), onError },
+              { onSuccess: () => toast.success(t('admin.live')), onError },
             )
           }
         >
-          <Check className="size-4" /> Approve
+          <Check className="size-4" /> {t('admin.approve')}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-          <Pencil className="size-4" /> Edit
+          <Pencil className="size-4" /> {t('common.edit')}
         </Button>
         <Button
           variant="no"
@@ -168,15 +167,15 @@ function RequestCard({ request }: { request: MarketRequest }) {
           onClick={() =>
             reject.mutate(
               { id: request.id, note: noteOrUndefined },
-              { onSuccess: () => toast('Suggestion rejected'), onError },
+              { onSuccess: () => toast(t('admin.rejected')), onError },
             )
           }
         >
-          <X className="size-4" /> Reject
+          <X className="size-4" /> {t('admin.reject')}
         </Button>
       </div>
 
-      <Modal open={editing} onClose={() => setEditing(false)} title="Edit suggestion">
+      <Modal open={editing} onClose={() => setEditing(false)} title={t('admin.editSuggestion')}>
         <MarketForm
           initial={{
             kind: request.kind,
@@ -188,14 +187,14 @@ function RequestCard({ request }: { request: MarketRequest }) {
             tags: request.tags,
             closesAt: request.closesAt ?? undefined,
           }}
-          submitLabel="Save changes"
+          submitLabel={t('common.saveChanges')}
           loading={update.isPending}
           onSubmit={(draft) =>
             update.mutate(
               { id: request.id, ...draft },
               {
                 onSuccess: () => {
-                  toast.success('Saved')
+                  toast.success(t('common.saved'))
                   setEditing(false)
                 },
                 onError,
@@ -209,6 +208,7 @@ function RequestCard({ request }: { request: MarketRequest }) {
 }
 
 function ResolveQueue() {
+  const { t } = useTranslation()
   const { data: markets = [] } = useMarkets()
   const [selected, setSelected] = useState<Market | null>(null)
   const [editing, setEditing] = useState<Market | null>(null)
@@ -216,7 +216,7 @@ function ResolveQueue() {
     .filter((m) => m.status === 'open' || m.status === 'closed')
     .toSorted((a, b) => a.closesAt.localeCompare(b.closesAt))
 
-  if (unresolved.length === 0) return <EmptyState title="Nothing to resolve" />
+  if (unresolved.length === 0) return <EmptyState title={t('admin.nothingToResolve')} />
   return (
     <>
       <div className="divide-y divide-white/5 card">
@@ -226,10 +226,10 @@ function ResolveQueue() {
             <span className="min-w-40 flex-1 font-medium">{m.title}</span>
             <Copium amount={m.pool.total} className="text-sm text-zinc-300" />
             <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
-              <Pencil className="size-4" /> Edit
+              <Pencil className="size-4" /> {t('common.edit')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setSelected(m)}>
-              <Gavel className="size-4" /> Settle
+              <Gavel className="size-4" /> {t('admin.settle')}
             </Button>
           </div>
         ))}
@@ -241,6 +241,7 @@ function ResolveQueue() {
 }
 
 function ResolveDialog({ market, onClose }: { market: Market; onClose: () => void }) {
+  const { t } = useTranslation()
   const [outcome, setOutcome] = useState<Side | null>(null)
   const [optionId, setOptionId] = useState<number | null>(null)
   const [value, setValue] = useState('')
@@ -268,7 +269,7 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
       },
       {
         onSuccess: () => {
-          toast.success('Resolved and paid out!')
+          toast.success(t('admin.resolved'))
           onClose()
         },
         onError,
@@ -276,7 +277,7 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
     )
 
   return (
-    <Modal open onClose={onClose} title="Settle market">
+    <Modal open onClose={onClose} title={t('admin.settleTitle')}>
       <div className="flex flex-col gap-4">
         <p className="font-medium">{market.title}</p>
         {market.kind === 'binary' ? (
@@ -289,12 +290,16 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
                 className={clsx(outcome === s && 'ring-2 ring-current')}
                 onClick={() => setOutcome(s)}
               >
-                {s.toUpperCase()}
+                {t(`common.${s}`).toUpperCase()}
               </Button>
             ))}
           </div>
         ) : market.kind === 'choice' ? (
-          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Winning answer">
+          <div
+            className="flex flex-col gap-2"
+            role="radiogroup"
+            aria-label={t('admin.winningAnswer')}
+          >
             {market.options.map((o, index) => (
               <button
                 key={o.id}
@@ -319,7 +324,7 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
             ))}
           </div>
         ) : (
-          <Field label={`Actual value${market.unit ? ` (${market.unit})` : ''}`}>
+          <Field label={`${t('admin.actualValue')}${market.unit ? ` (${market.unit})` : ''}`}>
             <input
               className={inputClass}
               type="number"
@@ -329,17 +334,22 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
             />
           </Field>
         )}
-        <Field label="Note (optional)">
+        <Field label={t('admin.note')}>
           <input
             className={inputClass}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Source / proof"
+            placeholder={t('admin.noteSource')}
           />
         </Field>
         <p className="text-xs text-zinc-500">
-          This pays out <Copium amount={market.pool.total} className="text-zinc-300" /> and cannot
-          be undone.
+          <Trans
+            t={t}
+            i18nKey="admin.payoutWarning"
+            components={{
+              amount: <Copium amount={market.pool.total} className="text-zinc-300" />,
+            }}
+          />
         </p>
         <div className="flex flex-wrap justify-between gap-2">
           <Button
@@ -350,7 +360,7 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
                 { id: market.id, note: noteOrUndefined },
                 {
                   onSuccess: () => {
-                    toast('Market cancelled, all bets refunded')
+                    toast(t('admin.cancelled'))
                     onClose()
                   },
                   onError,
@@ -358,10 +368,10 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
               )
             }
           >
-            Cancel & refund
+            {t('admin.cancelMarket')}
           </Button>
           <Button disabled={!ready} loading={resolve.isPending} onClick={submit}>
-            <Gavel className="size-4" /> Resolve
+            <Gavel className="size-4" /> {t('admin.resolve')}
           </Button>
         </div>
       </div>
@@ -370,24 +380,25 @@ function ResolveDialog({ market, onClose }: { market: Market; onClose: () => voi
 }
 
 function CreateMarket() {
+  const { t } = useTranslation()
   const create = useCreateMarket()
   const [formKey, setFormKey] = useState(0)
   return (
     <div className="max-w-xl card p-6">
       <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-semibold">
-        <Plus className="size-5 text-copium" /> New market
+        <Plus className="size-5 text-copium" /> {t('admin.newMarket')}
       </h2>
       <MarketForm
         key={formKey}
         requireClosesAt
-        submitLabel="Create market"
+        submitLabel={t('admin.createMarket')}
         loading={create.isPending}
         onSubmit={(draft) =>
           create.mutate(
             { ...draft, closesAt: draft.closesAt ?? '' },
             {
               onSuccess: () => {
-                toast.success('Market is live!')
+                toast.success(t('admin.live'))
                 setFormKey((k) => k + 1)
               },
               onError,
@@ -400,6 +411,7 @@ function CreateMarket() {
 }
 
 function GrantCopium() {
+  const { t } = useTranslation()
   const { data: users = [] } = useLeaderboard()
   const grant = useGrant()
   const [amounts, setAmounts] = useState<Record<number, string>>({})
@@ -416,7 +428,7 @@ function GrantCopium() {
               { userId: u.userId, amount: Number(amounts[u.userId]) },
               {
                 onSuccess: () => {
-                  toast.success(`Granted Copium to ${u.displayName}`)
+                  toast.success(t('admin.granted', { name: u.displayName }))
                   setAmounts((a) => ({ ...a, [u.userId]: '' }))
                 },
                 onError,
@@ -432,12 +444,12 @@ function GrantCopium() {
             type="number"
             min={1}
             required
-            placeholder="Amount"
+            placeholder={t('admin.amount')}
             value={amounts[u.userId] ?? ''}
             onChange={(e) => setAmounts((a) => ({ ...a, [u.userId]: e.target.value }))}
           />
           <Button size="sm" type="submit" variant="secondary">
-            Grant
+            {t('admin.grant')}
           </Button>
         </form>
       ))}

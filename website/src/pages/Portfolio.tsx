@@ -1,21 +1,14 @@
 import { clsx } from 'clsx'
 import { LogOut } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { useLedger, useLogout, useMe, useMyRequests, usePortfolio } from '@/api/hooks'
-import type { LedgerEntry } from '@/api/types'
 import { Avatar, Button, Copium, EmptyState, Spinner, StatusBadge } from '@/components/ui'
 import { formatRelative, formatValue } from '@/lib/format'
 
-const reasonLabels: Record<LedgerEntry['reason'], string> = {
-  signup_bonus: 'Welcome bonus',
-  wager: 'Bet placed',
-  payout: 'Payout',
-  refund: 'Refund',
-  admin_grant: 'Admin grant',
-}
-
 export function Portfolio() {
+  const { t } = useTranslation()
   const { data: me } = useMe()
   const { data: positions, isPending } = usePortfolio()
   const { data: ledger = [] } = useLedger()
@@ -48,24 +41,26 @@ export function Portfolio() {
             onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/') })}
           >
             {!logout.isPending && <LogOut className="size-4" />}
-            Log out
+            {t('portfolio.logout')}
           </Button>
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Balance" value={<Copium amount={me?.balance ?? 0} />} />
-        <Stat label="In live markets" value={<Copium amount={atStake} />} />
+        <Stat label={t('portfolio.balance')} value={<Copium amount={me?.balance ?? 0} />} />
+        <Stat label={t('portfolio.atStake')} value={<Copium amount={atStake} />} />
         <Stat
-          label="Profit from settled bets"
+          label={t('portfolio.profit')}
           value={<Copium amount={won} signed className={won >= 0 ? 'text-yes' : 'text-no'} />}
         />
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-semibold">Your bets</h2>
+        <h2 className="font-display text-xl font-semibold">{t('portfolio.bets')}</h2>
         {isPending && <Spinner />}
-        {positions?.length === 0 && <EmptyState title="No bets yet">Go cope a little.</EmptyState>}
+        {positions?.length === 0 && (
+          <EmptyState title={t('portfolio.betsEmpty')}>{t('portfolio.betsEmptyHint')}</EmptyState>
+        )}
         <div className="divide-y divide-white/5 card">
           {positions?.map((p) => (
             <Link
@@ -77,7 +72,7 @@ export function Portfolio() {
               <span className="min-w-40 flex-1 truncate font-medium">{p.marketTitle}</span>
               <span className="text-sm text-zinc-400">
                 {p.side
-                  ? p.side.toUpperCase()
+                  ? t(`common.${p.side}`).toUpperCase()
                   : (p.optionLabel ?? formatValue(p.guess ?? 0, p.unit))}
               </span>
               <Copium amount={p.stake} className="text-sm" />
@@ -98,12 +93,12 @@ export function Portfolio() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
-          <h2 className="font-display text-xl font-semibold">Transactions</h2>
+          <h2 className="font-display text-xl font-semibold">{t('portfolio.transactions')}</h2>
           <ul className="divide-y divide-white/5 card">
             {ledger.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{reasonLabels[e.reason]}</p>
+                  <p className="font-medium">{t(`portfolio.reason.${e.reason}`)}</p>
                   <p className="truncate text-xs text-zinc-500">
                     {e.marketTitle ?? '—'} · {formatRelative(e.createdAt)}
                   </p>
@@ -115,9 +110,9 @@ export function Portfolio() {
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="font-display text-xl font-semibold">Your suggestions</h2>
+          <h2 className="font-display text-xl font-semibold">{t('portfolio.suggestions')}</h2>
           {requests.length === 0 && (
-            <p className="text-sm text-zinc-500">You have not suggested anything yet.</p>
+            <p className="text-sm text-zinc-500">{t('portfolio.suggestionsEmpty')}</p>
           )}
           <ul className="flex flex-col gap-2">
             {requests.map((r) => (
@@ -131,14 +126,18 @@ export function Portfolio() {
                       r.status === 'rejected' && 'bg-no/15 text-no',
                     )}
                   >
-                    {r.status}
+                    {t(`requestStatus.${r.status}`)}
                   </span>
                   <span className="truncate font-medium">{r.title}</span>
                 </div>
-                {r.reviewNote && <p className="text-xs text-zinc-400">“{r.reviewNote}”</p>}
+                {r.reviewNote && (
+                  <p className="text-xs text-zinc-400">
+                    {t('portfolio.quote', { text: r.reviewNote })}
+                  </p>
+                )}
                 {r.marketId && (
                   <Link to={`/markets/${r.marketId}`} className="text-xs text-copium underline">
-                    Go to market
+                    {t('portfolio.goToMarket')}
                   </Link>
                 )}
               </li>

@@ -7,24 +7,22 @@ const settledAt = (m: Market) => Date.parse(m.resolvedAt ?? m.closesAt)
 const unbetFirst: Compare = (a, b) => Number(a.myStake > 0) - Number(b.myStake > 0)
 
 interface Sort {
-  id: string
-  label: string
+  /** Also the key of its label in the translations. */
+  id: 'newest' | 'closing' | 'stake' | 'pool'
   compare: Compare
 }
 
-const byStake: Sort = { id: 'stake', label: 'Your bet', compare: (a, b) => b.myStake - a.myStake }
+const byStake: Sort = { id: 'stake', compare: (a, b) => b.myStake - a.myStake }
 const byPool: Sort = {
   id: 'pool',
-  label: 'Biggest pool',
   compare: (a, b) => b.pool.total - a.pool.total,
 }
 
 /** Sort orders of unsettled markets, the first one is the default. */
 export const liveSorts: [Sort, ...Sort[]] = [
-  { id: 'newest', label: 'Newest', compare: newest },
+  { id: 'newest', compare: newest },
   {
     id: 'closing',
-    label: 'Closing soon',
     compare: (a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt),
   },
   byStake,
@@ -33,7 +31,7 @@ export const liveSorts: [Sort, ...Sort[]] = [
 
 /** Sort orders of settled markets, the first one is the default. */
 export const historySorts: [Sort, ...Sort[]] = [
-  { id: 'newest', label: 'Newest', compare: (a, b) => settledAt(b) - settledAt(a) },
+  { id: 'newest', compare: (a, b) => settledAt(b) - settledAt(a) },
   byStake,
   byPool,
 ]

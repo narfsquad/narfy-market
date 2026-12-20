@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { ArrowLeft, Clock, EyeOff, Info, Trophy, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
 import {
@@ -20,6 +21,7 @@ import { formatDate, formatNumber, formatRelative, formatValue } from '@/lib/for
 import { marketResult, optionColor } from '@/lib/options'
 
 export function MarketDetail() {
+  const { t } = useTranslation()
   const id = Number(useParams().id)
   const { data: me } = useMe()
   const { data: market, isPending, isError } = useMarket(id)
@@ -28,9 +30,9 @@ export function MarketDetail() {
   if (isPending) return <Spinner />
   if (isError) {
     return (
-      <EmptyState title="Market not found">
+      <EmptyState title={t('market.notFound')}>
         <Link to="/markets" className="text-copium underline">
-          Back to all markets
+          {t('market.backToAll')}
         </Link>
       </EmptyState>
     )
@@ -44,7 +46,7 @@ export function MarketDetail() {
         to="/markets"
         className="inline-flex w-fit items-center gap-1 rounded-lg text-sm text-zinc-400 focus-ring hover:text-white"
       >
-        <ArrowLeft className="size-4" /> All markets
+        <ArrowLeft className="size-4" /> {t('market.all')}
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
@@ -55,7 +57,7 @@ export function MarketDetail() {
           {market.description && (
             <section className="card p-5">
               <h2 className="mb-2 flex items-center gap-2 font-display font-semibold">
-                <Info className="size-4 text-zinc-400" /> Resolution rules
+                <Info className="size-4 text-zinc-400" /> {t('market.rules')}
               </h2>
               <p className="text-sm whitespace-pre-line text-zinc-300">{market.description}</p>
             </section>
@@ -73,6 +75,7 @@ export function MarketDetail() {
 }
 
 function Header({ market }: { market: Market }) {
+  const { t } = useTranslation()
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -80,8 +83,9 @@ function Header({ market }: { market: Market }) {
         {(market.status === 'open' || market.status === 'closed') && (
           <span className="inline-flex items-center gap-1 text-sm text-zinc-400">
             <Clock className="size-4" />
-            {market.status === 'open' ? 'Closes ' : 'Closed '}
-            {formatRelative(market.closesAt)}
+            {t(market.status === 'open' ? 'market.closes' : 'market.closed', {
+              when: formatRelative(market.closesAt),
+            })}
             <span className="text-zinc-600">· {formatDate(market.closesAt)}</span>
           </span>
         )}
@@ -90,7 +94,7 @@ function Header({ market }: { market: Market }) {
         {market.title}
       </h1>
       {market.tags.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('common.tags')}>
           {market.tags.map((tag) => (
             <li key={tag}>
               <Link
@@ -108,19 +112,20 @@ function Header({ market }: { market: Market }) {
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Avatar name={market.creator.displayName} url={market.creator.avatarUrl} size="sm" />
             <span className="truncate">
-              by <span className="text-zinc-100">{market.creator.displayName}</span>
+              {t('common.by')} <span className="text-zinc-100">{market.creator.displayName}</span>
             </span>
           </span>
         )}
         <span className="inline-flex items-center gap-1.5">
-          Pool <Copium amount={market.pool.total} className="text-zinc-100" />
+          {t('market.pool')} <Copium amount={market.pool.total} className="text-zinc-100" />
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Users className="size-4" /> {market.pool.participants} betting
+          <Users className="size-4" />{' '}
+          {t('market.participants', { number: formatNumber(market.pool.participants) })}
         </span>
         {market.kind === 'numeric' && market.tolerance !== null && (
-          <span title="A guess this far off gets half the payout weight of a perfect guess">
-            Tolerance ±{formatValue(market.tolerance, market.unit)}
+          <span title={t('market.toleranceHint')}>
+            {t('common.tolerance')} ±{formatValue(market.tolerance, market.unit)}
           </span>
         )}
       </div>
@@ -129,11 +134,12 @@ function Header({ market }: { market: Market }) {
 }
 
 function ResolutionBanner({ market }: { market: Market }) {
+  const { t } = useTranslation()
   if (market.status !== 'resolved' && market.status !== 'cancelled') return null
   if (market.status === 'cancelled') {
     return (
       <div className="card border-zinc-500/30 p-4 text-sm text-zinc-300">
-        This market was cancelled and every bet was refunded, except for free stakes.
+        {t('market.cancelled')}
         {market.resolutionNote && <span className="text-zinc-400"> {market.resolutionNote}</span>}
       </div>
     )
@@ -144,7 +150,7 @@ function ResolutionBanner({ market }: { market: Market }) {
       <Trophy className="size-8 shrink-0 text-copium" />
       <div>
         <p className="text-sm text-zinc-400">
-          Resolved {formatRelative(market.resolvedAt ?? market.closesAt)}
+          {t('market.resolved', { when: formatRelative(market.resolvedAt ?? market.closesAt) })}
         </p>
         <p className="font-display text-2xl font-bold">{result}</p>
         {market.resolutionNote && (
@@ -156,6 +162,7 @@ function ResolutionBanner({ market }: { market: Market }) {
 }
 
 function ChartCard({ market, positions }: { market: Market; positions: Position[] }) {
+  const { t } = useTranslation()
   const { data: history = [], dataUpdatedAt } = useMarketHistory(market.id)
   const until = Math.min(dataUpdatedAt, new Date(market.resolvedAt ?? market.closesAt).getTime())
   return (
@@ -166,7 +173,7 @@ function ChartCard({ market, positions }: { market: Market; positions: Position[
           {history.length > 0 ? (
             <OptionChart options={market.options} points={history} until={until} />
           ) : (
-            <p className="py-10 text-center text-sm text-zinc-500">No bets yet. Be the first!</p>
+            <p className="py-10 text-center text-sm text-zinc-500">{t('market.noBets')}</p>
           )}
         </>
       ) : market.kind === 'binary' ? (
@@ -175,12 +182,12 @@ function ChartCard({ market, positions }: { market: Market; positions: Position[
           {history.length > 0 ? (
             <ProbabilityChart points={history} until={until} />
           ) : (
-            <p className="py-10 text-center text-sm text-zinc-500">No bets yet. Be the first!</p>
+            <p className="py-10 text-center text-sm text-zinc-500">{t('market.noBets')}</p>
           )}
         </>
       ) : (
         <>
-          <h2 className="font-display font-semibold">Where the crowd is guessing</h2>
+          <h2 className="font-display font-semibold">{t('market.crowd')}</h2>
           {positions.length > 0 ? (
             <GuessChart
               positions={positions}
@@ -188,7 +195,7 @@ function ChartCard({ market, positions }: { market: Market; positions: Position[
               unit={market.unit}
             />
           ) : (
-            <p className="py-10 text-center text-sm text-zinc-500">No guesses yet. Be the first!</p>
+            <p className="py-10 text-center text-sm text-zinc-500">{t('market.noGuesses')}</p>
           )}
         </>
       )}
@@ -205,6 +212,7 @@ function PositionsCard({
   positions: Position[]
   myId: number | undefined
 }) {
+  const { t } = useTranslation()
   if (positions.length === 0) return null
   // Until the market is resolved the API only names your own positions.
   const visible = positions.filter((p) => p.userId !== null)
@@ -212,7 +220,7 @@ function PositionsCard({
   const others = market.pool.participants - (visible.length > 0 ? 1 : 0)
   return (
     <section className="card p-5">
-      <h2 className="mb-3 font-display font-semibold">Who&apos;s in</h2>
+      <h2 className="mb-3 font-display font-semibold">{t('market.whosIn')}</h2>
       {hidden && (
         <p
           className={clsx(
@@ -221,8 +229,7 @@ function PositionsCard({
           )}
         >
           <EyeOff className="size-4 shrink-0" />
-          {others === 1 ? '1 other person is' : `${formatNumber(others)} others are`} in. Who bet
-          what is revealed once the market is resolved.
+          {t('market.othersIn', { count: others, number: formatNumber(others) })}
         </p>
       )}
       <ul className="flex flex-col divide-y divide-white/5">
@@ -259,6 +266,7 @@ function PositionChoice({
   position: Pick<Position, 'side' | 'guess' | 'optionId' | 'optionLabel'>
   market: Market
 }) {
+  const { t } = useTranslation()
   if (position.optionId !== null) {
     const index = market.options.findIndex((o) => o.id === position.optionId)
     const color = optionColor(Math.max(index, 0))
@@ -280,7 +288,7 @@ function PositionChoice({
           position.side === 'yes' ? 'bg-yes/15 text-yes' : 'bg-no/15 text-no',
         )}
       >
-        {position.side}
+        {t(`common.${position.side}`)}
       </span>
     )
   }
@@ -292,12 +300,13 @@ function PositionChoice({
 }
 
 function ActivityCard({ market }: { market: Market }) {
+  const { t } = useTranslation()
   const { data: wagers = [] } = useMarketWagers(market.id)
   if (wagers.length === 0) return null
   return (
     <section className="card p-5">
       <h2 className="mb-3 font-display font-semibold">
-        {market.status === 'resolved' ? 'Latest bets' : 'Your bets'}
+        {market.status === 'resolved' ? t('market.latestBets') : t('market.yourBets')}
       </h2>
       <ul className="flex max-h-80 flex-col gap-2.5 overflow-y-auto">
         {wagers.map((w: Wager) => (

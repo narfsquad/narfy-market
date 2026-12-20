@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { X } from 'lucide-react'
 import { useId, useRef, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { addTags, clipTag, MAX_TAGS } from '@/lib/tags'
 
@@ -32,6 +33,7 @@ export function TagsField({
   onTagsChange: (tags: string[]) => void
   onTextChange: (text: string) => void
 }) {
+  const { t } = useTranslation()
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const full = tags.length >= MAX_TAGS
@@ -57,7 +59,7 @@ export function TagsField({
   return (
     <div className="flex flex-col gap-1.5 text-sm">
       <label htmlFor={id} className="w-fit font-medium text-zinc-300">
-        Tags
+        {t('common.tags')}
       </label>
       <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-ink-950/60 px-2 py-1.5 transition focus-within:border-copium/50 focus-within:ring-2 focus-within:ring-copium/70">
         {tags.map((tag) => (
@@ -68,9 +70,9 @@ export function TagsField({
             <span className="truncate">#{tag}</span>
             <button
               type="button"
-              aria-label={`Remove tag ${tag}`}
+              aria-label={t('form.removeTag', { tag })}
               onClick={() => {
-                onTagsChange(tags.filter((t) => t !== tag))
+                onTagsChange(tags.filter((other) => other !== tag))
                 input.current?.focus()
               }}
               className="rounded-md p-1.5 text-zinc-500 focus-ring transition hover:text-white"
@@ -90,16 +92,14 @@ export function TagsField({
           value={text}
           onChange={(e) => change(e.target.value)}
           onKeyDown={keyDown}
-          placeholder={tags.length === 0 ? 'gaming, lan party' : undefined}
+          placeholder={tags.length === 0 ? t('form.tagsPlaceholder') : undefined}
           // Not disabled, so backspace still removes the last tag.
           readOnly={full}
           autoComplete="off"
         />
       </div>
       <span id={`${id}-hint`} className="text-xs text-zinc-500">
-        {full
-          ? `That's the maximum of ${MAX_TAGS} tags`
-          : `Optional, up to ${MAX_TAGS}. Press comma or enter to add one`}
+        {full ? t('form.tagsFull', { max: MAX_TAGS }) : t('form.tagsHint', { max: MAX_TAGS })}
       </span>
     </div>
   )

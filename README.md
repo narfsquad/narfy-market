@@ -186,6 +186,9 @@ Recharts and react-three-fiber. Linting with [oxlint](https://oxc.rs/docs/guide/
 - A coin fountain rains down after every successful bet (respects `prefers-reduced-motion`).
 - Odds chart over time for yes/no markets, stake weighted guess histogram with
   crowd estimate for numeric markets, payout preview before you bet.
+- English and German (i18next). The browser language decides at first, the switch in
+  the header is remembered. Texts live in `website/src/i18n/{en,de}.ts`, a missing or
+  misspelled key is a type error. API errors are translated by their `code` in `de.ts`.
 
 ## CI/CD
 

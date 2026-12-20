@@ -1,4 +1,5 @@
 import { CircleCheck, Clock, Hash, ListChecks, Trophy, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { Market } from '@/api/types'
@@ -11,6 +12,7 @@ import { Tag } from './tags'
 import { Avatar, Copium, StatusBadge } from './ui'
 
 export function MarketCard({ market }: { market: Market }) {
+  const { t } = useTranslation()
   return (
     <Link
       to={`/markets/${market.id}`}
@@ -21,7 +23,7 @@ export function MarketCard({ market }: { market: Market }) {
         <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
           {market.kind === 'numeric' && <Hash className="size-3.5" />}
           {market.kind === 'choice' && <ListChecks className="size-3.5" />}
-          {kindLabels[market.kind]}
+          {t(`kind.${market.kind}`)}
         </span>
       </div>
 
@@ -31,11 +33,13 @@ export function MarketCard({ market }: { market: Market }) {
       {market.creator && (
         <div className="-mt-2 flex items-center gap-1.5 text-xs text-zinc-400">
           <Avatar name={market.creator.displayName} url={market.creator.avatarUrl} size="sm" />
-          <span className="truncate">by {market.creator.displayName}</span>
+          <span className="truncate">
+            {t('common.by')} {market.creator.displayName}
+          </span>
         </div>
       )}
       {market.tags.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('common.tags')}>
           {market.tags.map((tag) => (
             <li key={tag}>
               <Tag name={tag} />
@@ -49,7 +53,7 @@ export function MarketCard({ market }: { market: Market }) {
         {market.myStake > 0 && (
           <div className="flex items-center justify-between rounded-xl bg-copium/8 px-3 py-2 text-sm">
             <span className="inline-flex items-center gap-1.5 text-zinc-300">
-              <CircleCheck className="size-4 text-copium" /> Your bet
+              <CircleCheck className="size-4 text-copium" /> {t('card.yourBet')}
             </span>
             <Copium amount={market.myStake} className="text-white" />
           </div>
@@ -74,19 +78,14 @@ export function MarketCard({ market }: { market: Market }) {
   )
 }
 
-const kindLabels: Record<Market['kind'], string> = {
-  binary: 'Yes / No',
-  numeric: 'Guess the number',
-  choice: 'Multiple choice',
-}
-
 function MarketOutcome({ market }: { market: Market }) {
+  const { t } = useTranslation()
   if (market.status === 'resolved') {
     const result = marketResult(market)
     return (
       <div className="flex items-center gap-2 rounded-xl bg-violet/10 px-3 py-2 text-sm">
         <Trophy className="size-4 text-violet-300" />
-        <span className="text-zinc-400">Result:</span>
+        <span className="text-zinc-400">{t('card.result')}</span>
         <span className="font-semibold text-white">{result}</span>
       </div>
     )
@@ -95,7 +94,7 @@ function MarketOutcome({ market }: { market: Market }) {
   if (market.kind === 'choice') return <OptionBars options={market.options} limit={3} />
   return (
     <div className="rounded-xl bg-white/4 px-3 py-2 text-sm text-zinc-400">
-      Closest guess wins the most{market.unit ? ` · in ${market.unit}` : ''}
+      {market.unit ? t('card.closestWinsUnit', { unit: market.unit }) : t('card.closestWins')}
     </div>
   )
 }

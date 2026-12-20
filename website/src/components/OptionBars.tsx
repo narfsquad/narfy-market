@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { Trophy } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { MarketOption } from '@/api/types'
 import { formatPercent } from '@/lib/format'
@@ -22,6 +23,7 @@ export function OptionBars({
   limit?: number
   showPools?: boolean
 }) {
+  const { t } = useTranslation()
   const colored = options.map((option, index) => ({ option, color: optionColor(index) }))
   const shown =
     limit === undefined
@@ -56,7 +58,7 @@ export function OptionBars({
               aria-valuenow={percent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label={`Chance of ${option.label}`}
+              aria-label={t('market.chanceOf', { label: option.label })}
             >
               <div
                 className="h-full rounded-full transition-all duration-700"
@@ -67,9 +69,7 @@ export function OptionBars({
         )
       })}
       {hidden > 0 && (
-        <li className="text-xs text-zinc-500">
-          +{hidden} more answer{hidden === 1 ? '' : 's'}
-        </li>
+        <li className="text-xs text-zinc-500">{t('market.moreAnswers', { count: hidden })}</li>
       )}
     </ul>
   )

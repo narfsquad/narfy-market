@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { Loader2, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { MarketStatus } from '@/api/types'
 import narfLogo from '@/assets/narf-logo-small.png'
@@ -96,6 +97,8 @@ export function Copium({
   className?: string
   signed?: boolean
 }) {
+  // Renders again with the number format of the new language.
+  useTranslation()
   const sign = signed && amount > 0 ? '+' : ''
   return (
     <span
@@ -146,14 +149,8 @@ const statusStyles: Record<MarketStatus, string> = {
   cancelled: 'bg-zinc-500/15 text-zinc-400',
 }
 
-const statusLabels: Record<MarketStatus, string> = {
-  open: 'Live',
-  closed: 'Awaiting result',
-  resolved: 'Resolved',
-  cancelled: 'Cancelled',
-}
-
 export function StatusBadge({ status }: { status: MarketStatus }) {
+  const { t } = useTranslation()
   return (
     <span
       className={clsx(
@@ -162,7 +159,7 @@ export function StatusBadge({ status }: { status: MarketStatus }) {
       )}
     >
       {status === 'open' && <span className="size-1.5 animate-pulse rounded-full bg-copium" />}
-      {statusLabels[status]}
+      {t(`status.${status}`)}
     </span>
   )
 }
@@ -218,6 +215,7 @@ export function Modal({
   title: string
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -241,7 +239,7 @@ export function Modal({
         <button
           onClick={onClose}
           className="rounded-lg p-1 text-zinc-400 focus-ring hover:text-white"
-          aria-label="Close"
+          aria-label={t('common.close')}
         >
           <X className="size-5" />
         </button>

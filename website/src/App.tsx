@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Route, Routes } from 'react-router'
 
 import { Layout } from './components/Layout'
@@ -15,6 +16,7 @@ const Portfolio = lazy(() => import('./pages/Portfolio').then((m) => ({ default:
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
 
 export function App() {
+  const { t } = useTranslation()
   return (
     <Suspense fallback={<Spinner className="min-h-dvh" />}>
       <Routes>
@@ -42,9 +44,9 @@ export function App() {
           path="*"
           element={
             <div className="mx-auto max-w-md py-24">
-              <EmptyState title="404 — pure copium">
+              <EmptyState title={t('notFound.title')}>
                 <Link to="/" className="text-copium underline">
-                  Take me home
+                  {t('notFound.home')}
                 </Link>
               </EmptyState>
             </div>

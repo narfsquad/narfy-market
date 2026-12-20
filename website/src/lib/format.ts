@@ -1,14 +1,35 @@
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
-const whole = new Intl.NumberFormat('en')
-const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 })
-const decimal = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
-const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+import { currentLanguage } from '@/i18n'
 
-export const formatCopium = (n: number) => (Math.abs(n) >= 100_000 ? compact : whole).format(n)
-export const formatPercent = (n: number) => percent.format(n)
-export const formatNumber = (n: number) => decimal.format(n)
-export const formatDate = (iso: string) => dateTime.format(new Date(iso))
+const createFormats = (locale: string, dateLocale: string) => ({
+  compact: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
+  whole: new Intl.NumberFormat(locale),
+  percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }),
+  decimal: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+  fixed: new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  dateTime: new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }),
+  tick: new Intl.DateTimeFormat(dateLocale, {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }),
+  relative: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
+})
+
+const formats = { en: createFormats('en', 'en-GB'), de: createFormats('de', 'de') }
+
+// Components using these have to call useTranslation, so that they render
+// again when the language changes.
+const current = () => formats[currentLanguage()]
+
+export const formatCopium = (n: number) =>
+  (Math.abs(n) >= 100_000 ? current().compact : current().whole).format(n)
+export const formatPercent = (n: number) => current().percent.format(n)
+export const formatNumber = (n: number) => current().decimal.format(n)
+export const formatMultiplier = (n: number) => `${current().fixed.format(n)}×`
+export const formatDate = (iso: string) => current().dateTime.format(new Date(iso))
+/** Short date and time for chart axes. */
+export const formatTick = (t: number) => current().tick.format(t)
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
@@ -21,6 +42,7 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 
 /** "in 3 days", "2 hours ago", ... */
 export function formatRelative(iso: string, now = Date.now()) {
+  const { relative } = current()
   const seconds = (new Date(iso).getTime() - now) / 1000
   for (const [unit, size] of units) {
     if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)

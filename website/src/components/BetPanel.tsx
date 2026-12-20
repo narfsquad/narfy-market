@@ -1,13 +1,14 @@
 import { clsx } from 'clsx'
 import { Lock } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { useMe, usePlaceWager } from '@/api/hooks'
 import type { Market, Position, Side } from '@/api/types'
 import { useCelebrate } from '@/lib/celebrate'
-import { formatNumber, formatPercent } from '@/lib/format'
+import { formatMultiplier, formatNumber, formatPercent } from '@/lib/format'
 import { multiplier, outcomeMultiplier, parimutuelPayout, projectedPayout } from '@/lib/odds'
 import { optionColor } from '@/lib/options'
 
@@ -20,6 +21,7 @@ const quickAmounts = [10, 50, 100, 250]
  * intended bet: double clicks or retries reuse it, so the server books once.
  */
 export function BetPanel({ market, myPositions }: { market: Market; myPositions: Position[] }) {
+  const { t } = useTranslation()
   const { data: me } = useMe()
   const place = usePlaceWager()
   const celebrate = useCelebrate()
@@ -67,13 +69,13 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
           celebrate(value, allIn)
           toast.success(
             allIn
-              ? `ALL IN! ${formatNumber(value)} Copium on the line 🔥`
-              : `${formatNumber(value)} Copium placed. Good luck!`,
+              ? t('bet.successAllIn', { amount: formatNumber(value) })
+              : t('bet.success', { amount: formatNumber(value) }),
           )
           setAmount('')
           setIdempotencyKey(crypto.randomUUID())
         },
-        onError: (err) => toast.error(err instanceof ApiError ? err.description : 'Bet failed'),
+        onError: (err) => toast.error(err instanceof ApiError ? err.description : t('bet.failed')),
       },
     )
   }
@@ -82,11 +84,9 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
     return (
       <div className="flex flex-col items-center gap-2 card p-6 text-center">
         <Lock className="size-6 text-zinc-500" />
-        <p className="font-display font-semibold">Betting is closed</p>
+        <p className="font-display font-semibold">{t('bet.closed')}</p>
         <p className="text-sm text-zinc-400">
-          {market.status === 'closed'
-            ? 'Waiting for the admins to resolve this one.'
-            : 'This market is settled.'}
+          {market.status === 'closed' ? t('bet.closedWaiting') : t('bet.closedSettled')}
         </p>
       </div>
     )
@@ -94,7 +94,7 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 card p-5">
-      <h2 className="font-display text-lg font-semibold">Place your bet</h2>
+      <h2 className="font-display text-lg font-semibold">{t('bet.title')}</h2>
 
       {market.kind === 'binary' ? (
         <div className="grid grid-cols-2 gap-2">
@@ -116,16 +116,16 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
                     : 'border-white/8 bg-white/3 hover:border-white/20',
                 )}
               >
-                <span className="text-lg font-bold uppercase">{s}</span>
+                <span className="text-lg font-bold uppercase">{t(`common.${s}`)}</span>
                 <span className="text-xs text-zinc-400 tabular-nums">
-                  {formatPercent(p)} · {m ? `${m.toFixed(2)}×` : 'first!'}
+                  {formatPercent(p)} · {m ? formatMultiplier(m) : t('bet.first')}
                 </span>
               </button>
             )
           })}
         </div>
       ) : market.kind === 'choice' ? (
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Answer">
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={t('bet.answer')}>
           {market.options.map((o, index) => {
             const m = outcomeMultiplier(market.pool.total, o.pool)
             const color = optionColor(index)
@@ -149,7 +149,7 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
                 />
                 <span className="min-w-0 flex-1 truncate font-semibold">{o.label}</span>
                 <span className="shrink-0 text-xs text-zinc-400 tabular-nums">
-                  {formatPercent(o.probability)} · {m ? `${m.toFixed(2)}×` : 'first!'}
+                  {formatPercent(o.probability)} · {m ? formatMultiplier(m) : t('bet.first')}
                 </span>
               </button>
             )
@@ -157,12 +157,8 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
         </div>
       ) : (
         <Field
-          label={`Your guess${market.unit ? ` (${market.unit})` : ''}`}
-          hint={
-            lockedGuess === null
-              ? 'Your guess is locked in with your first bet.'
-              : 'Locked in. You can only add more Copium to it.'
-          }
+          label={`${t('bet.guess')}${market.unit ? ` (${market.unit})` : ''}`}
+          hint={lockedGuess === null ? t('bet.guessHint') : t('bet.guessLocked')}
         >
           <input
             className={inputClass}
@@ -177,12 +173,8 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
       )}
 
       <Field
-        label="Amount"
-        hint={
-          freeStake > 0
-            ? `The first ${formatNumber(freeStake)} Copium are on the house. Only for your first bet here, use them all!`
-            : undefined
-        }
+        label={t('bet.amount')}
+        hint={freeStake > 0 ? t('bet.freeHint', { amount: formatNumber(freeStake) }) : undefined}
       >
         <div className="relative">
           <input
@@ -212,7 +204,7 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
             onClick={() => change(setAmount)(String(freeStake))}
             className="rounded-lg bg-yes/15 px-2.5 py-1 text-xs font-semibold text-yes focus-ring hover:bg-yes/25"
           >
-            Free {formatNumber(freeStake)}
+            {t('bet.free', { amount: formatNumber(freeStake) })}
           </button>
         )}
         {quickAmounts.map((q) => (
@@ -230,20 +222,22 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
           onClick={() => change(setAmount)(String(spendable))}
           className="rounded-lg bg-copium/12 px-2.5 py-1 text-xs font-semibold text-copium focus-ring hover:bg-copium/20"
         >
-          All in
+          {t('bet.allIn')}
         </button>
       </div>
 
       {freeStake > 0 && value > 0 && (
         <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">
-          <span className="text-zinc-400">You pay</span>
+          <span className="text-zinc-400">{t('bet.youPay')}</span>
           <Copium amount={Math.max(0, value - freeStake)} />
         </div>
       )}
 
       {market.kind === 'binary' && value > 0 && (
         <div className="flex items-center justify-between rounded-xl bg-white/4 px-3 py-2 text-sm">
-          <span className="text-zinc-400">Payout if {side.toUpperCase()} wins</span>
+          <span className="text-zinc-400">
+            {t('bet.payoutIf', { outcome: t(`common.${side}`).toUpperCase() })}
+          </span>
           <Copium
             className="text-copium"
             amount={projectedPayout(
@@ -258,7 +252,9 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
 
       {market.kind === 'choice' && option && value > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-white/4 px-3 py-2 text-sm">
-          <span className="truncate text-zinc-400">Payout if {option.label} wins</span>
+          <span className="truncate text-zinc-400">
+            {t('bet.payoutIf', { outcome: option.label })}
+          </span>
           <Copium
             className="shrink-0 text-copium"
             amount={parimutuelPayout(
@@ -272,11 +268,9 @@ export function BetPanel({ market, myPositions }: { market: Market; myPositions:
       )}
 
       <Button type="submit" size="lg" loading={place.isPending} disabled={value <= 0 || tooMuch}>
-        {tooMuch ? 'Not enough Copium' : 'Place bet'}
+        {tooMuch ? t('bet.tooMuch') : t('bet.submit')}
       </Button>
-      <p className="text-center text-xs text-zinc-500">
-        Bets are final. You can add more, but never withdraw.
-      </p>
+      <p className="text-center text-xs text-zinc-500">{t('bet.final')}</p>
     </form>
   )
 }

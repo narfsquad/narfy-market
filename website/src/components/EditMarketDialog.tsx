@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
@@ -29,16 +30,15 @@ function toPatch(market: Market, draft: MarketDraft): MarketPatch {
 
 /** Lets admins edit a market that is not settled yet. */
 export function EditMarketDialog({ market, onClose }: { market: Market; onClose: () => void }) {
+  const { t } = useTranslation()
   const update = useUpdateMarket()
   return (
-    <Modal open onClose={onClose} title="Edit market">
+    <Modal open onClose={onClose} title={t('editMarket.title')}>
       <MarketForm
         live
         requireClosesAt
         lockTolerance={market.pool.participants > 0}
-        closesAtHint={
-          market.status === 'closed' ? 'A time in the future reopens betting' : undefined
-        }
+        closesAtHint={market.status === 'closed' ? t('editMarket.reopenHint') : undefined}
         initial={{
           kind: market.kind,
           title: market.title,
@@ -48,18 +48,18 @@ export function EditMarketDialog({ market, onClose }: { market: Market; onClose:
           tags: market.tags,
           closesAt: market.closesAt,
         }}
-        submitLabel="Save changes"
+        submitLabel={t('common.saveChanges')}
         loading={update.isPending}
         onSubmit={(draft) =>
           update.mutate(
             { id: market.id, ...toPatch(market, draft) },
             {
               onSuccess: () => {
-                toast.success('Saved')
+                toast.success(t('common.saved'))
                 onClose()
               },
               onError: (err) =>
-                toast.error(err instanceof ApiError ? err.description : 'Could not save'),
+                toast.error(err instanceof ApiError ? err.description : t('common.saveFailed')),
             },
           )
         }

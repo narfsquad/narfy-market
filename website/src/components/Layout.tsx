@@ -1,12 +1,15 @@
 import { clsx } from 'clsx'
 import { Shield } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { useMe } from '@/api/hooks'
 
+import { LanguageSwitch } from './LanguageSwitch'
 import { Avatar, Copium, CopiumIcon } from './ui'
 
 export function Layout() {
+  const { t } = useTranslation()
   const { data: me } = useMe()
 
   return (
@@ -16,7 +19,7 @@ export function Layout() {
           <Link
             to="/markets"
             className="flex items-center gap-2 rounded-lg focus-ring"
-            aria-label="narfy.market, all markets"
+            aria-label={t('layout.home')}
           >
             <CopiumIcon className="size-8 sm:size-7" />
             <span className="font-display text-lg font-bold tracking-tight max-sm:hidden">
@@ -26,11 +29,12 @@ export function Layout() {
 
           {me && (
             <nav className="flex items-center gap-2 sm:gap-3">
+              <LanguageSwitch />
               {me.isAdmin && (
                 <NavLink
                   to="/admin"
-                  aria-label="Admin"
-                  title="Admin"
+                  aria-label={t('layout.admin')}
+                  title={t('layout.admin')}
                   className={({ isActive }) =>
                     clsx(
                       'flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium focus-ring transition sm:px-3',
@@ -39,19 +43,19 @@ export function Layout() {
                   }
                 >
                   <Shield className="size-4" />
-                  <span className="max-sm:hidden">Admin</span>
+                  <span className="max-sm:hidden">{t('layout.admin')}</span>
                 </NavLink>
               )}
               <div
                 className="flex h-9 items-center rounded-xl border border-copium/20 bg-copium/8 px-3 text-sm text-copium"
-                title="Your Copium balance"
+                title={t('layout.balance')}
               >
                 <Copium amount={me.balance} />
               </div>
               <NavLink
                 to="/portfolio"
-                aria-label="Your portfolio"
-                title="Your portfolio"
+                aria-label={t('layout.portfolio')}
+                title={t('layout.portfolio')}
                 className={({ isActive }) =>
                   clsx(
                     'rounded-full p-0.5 ring-2 focus-ring transition',
@@ -71,8 +75,7 @@ export function Layout() {
       </main>
 
       <footer className="border-t border-white/6 py-6 text-center text-xs text-zinc-500">
-        Narfsquad ebacklash International Gaming Germany e.V. · Copium has no monetary value. Cope
-        responsibly.
+        Narfsquad ebacklash International Gaming Germany e.V. · {t('layout.disclaimer')}
       </footer>
     </div>
   )

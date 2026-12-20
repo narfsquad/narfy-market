@@ -1,4 +1,5 @@
 import { clsx } from 'clsx'
+import { useTranslation } from 'react-i18next'
 
 import { formatPercent } from '@/lib/format'
 
@@ -9,6 +10,7 @@ export function ProbabilityBar({
   probability: number
   size?: 'md' | 'lg'
 }) {
+  const { t } = useTranslation()
   const yes = Math.round(probability * 100)
   return (
     <div className="flex flex-col gap-1.5">
@@ -18,8 +20,12 @@ export function ProbabilityBar({
           size === 'lg' ? 'text-base' : 'text-xs',
         )}
       >
-        <span className="text-yes">YES {formatPercent(probability)}</span>
-        <span className="text-no">{formatPercent(1 - probability)} NO</span>
+        <span className="text-yes">
+          {t('common.yes').toUpperCase()} {formatPercent(probability)}
+        </span>
+        <span className="text-no">
+          {formatPercent(1 - probability)} {t('common.no').toUpperCase()}
+        </span>
       </div>
       <div
         className={clsx(
@@ -30,7 +36,7 @@ export function ProbabilityBar({
         aria-valuenow={yes}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Chance of yes"
+        aria-label={t('market.chanceOfYes')}
       >
         <div
           className="rounded-full bg-gradient-to-r from-emerald-500 to-yes transition-all duration-700"

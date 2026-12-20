@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { Plus, X } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { MarketDraft, MarketKind } from '@/api/types'
 import { addTags } from '@/lib/tags'
@@ -11,23 +12,7 @@ import { Button, Field, inputClass } from './ui'
 const MIN_OPTIONS = 2
 const MAX_OPTIONS = 25
 
-const kinds: { kind: MarketKind; label: string; placeholder: string }[] = [
-  {
-    kind: 'binary',
-    label: 'Yes / No',
-    placeholder: 'Will Jonas finally finish his bachelor thesis?',
-  },
-  {
-    kind: 'choice',
-    label: 'Multiple choice',
-    placeholder: 'Who shows up last to the next LAN party?',
-  },
-  {
-    kind: 'numeric',
-    label: 'Guess a number',
-    placeholder: 'How much will Max pay for lawyers in 2027?',
-  },
-]
+const kinds: MarketKind[] = ['binary', 'choice', 'numeric']
 
 /** Converts an ISO timestamp into the value format of datetime-local inputs. */
 function toLocalInput(iso: string | null | undefined) {
@@ -60,6 +45,7 @@ export function MarketForm({
   loading,
   onSubmit,
 }: Props) {
+  const { t } = useTranslation()
   const [kind, setKind] = useState<MarketKind>(initial?.kind ?? 'binary')
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -94,33 +80,33 @@ export function MarketForm({
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink-950/60 p-1">
           {kinds.map((k) => (
             <button
-              key={k.kind}
+              key={k}
               type="button"
-              onClick={() => setKind(k.kind)}
+              onClick={() => setKind(k)}
               className={clsx(
                 'rounded-lg px-1 py-2 text-sm font-semibold focus-ring transition',
-                kind === k.kind ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
+                kind === k ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white',
               )}
             >
-              {k.label}
+              {t(`form.kind.${k}`)}
             </button>
           ))}
         </div>
       )}
 
-      <Field label="Question">
+      <Field label={t('form.question')}>
         <input
           className={inputClass}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={kinds.find((k) => k.kind === kind)?.placeholder}
+          placeholder={t(`form.placeholder.${kind}`)}
           minLength={3}
           maxLength={140}
           required
         />
       </Field>
 
-      <Field label="Details & resolution rules" hint="How exactly do we decide the outcome?">
+      <Field label={t('form.details')} hint={t('form.detailsHint')}>
         <textarea
           className={clsx(inputClass, 'h-24 resize-y py-2')}
           value={description}
@@ -132,9 +118,9 @@ export function MarketForm({
       {kind === 'choice' && !live && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-medium text-zinc-300">
-            Answers{' '}
+            {t('form.answers')}{' '}
             <span className="font-normal text-zinc-500">
-              ({MIN_OPTIONS} to {MAX_OPTIONS}, exactly one wins)
+              {t('form.answersHint', { min: MIN_OPTIONS, max: MAX_OPTIONS })}
             </span>
           </legend>
           {options.map((option, index) => (
@@ -143,8 +129,8 @@ export function MarketForm({
                 className={inputClass}
                 value={option.value}
                 onChange={(e) => setOption(option.id, e.target.value)}
-                placeholder={`Answer ${index + 1}`}
-                aria-label={`Answer ${index + 1}`}
+                placeholder={t('form.answer', { number: index + 1 })}
+                aria-label={t('form.answer', { number: index + 1 })}
                 maxLength={80}
                 required={index < MIN_OPTIONS}
               />
@@ -153,7 +139,7 @@ export function MarketForm({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  aria-label={`Remove answer ${index + 1}`}
+                  aria-label={t('form.removeAnswer', { number: index + 1 })}
                   onClick={() => setOptions((all) => all.filter((o) => o.id !== option.id))}
                 >
                   <X className="size-4" />
@@ -169,7 +155,7 @@ export function MarketForm({
               className="w-fit"
               onClick={() => setOptions((all) => [...all, { id: crypto.randomUUID(), value: '' }])}
             >
-              <Plus className="size-4" /> Add answer
+              <Plus className="size-4" /> {t('form.addAnswer')}
             </Button>
           )}
         </fieldset>
@@ -177,7 +163,7 @@ export function MarketForm({
 
       {kind === 'numeric' && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Unit">
+          <Field label={t('form.unit')}>
             <input
               className={inputClass}
               value={unit}
@@ -187,12 +173,8 @@ export function MarketForm({
             />
           </Field>
           <Field
-            label="Tolerance"
-            hint={
-              lockTolerance
-                ? 'Locked, there are bets already'
-                : 'Off by this much = half the payout weight'
-            }
+            label={t('common.tolerance')}
+            hint={lockTolerance ? t('form.toleranceLocked') : t('form.toleranceHint')}
           >
             <input
               className={inputClass}
@@ -212,8 +194,8 @@ export function MarketForm({
       <TagsField tags={tags} text={tagText} onTagsChange={setTags} onTextChange={setTagText} />
 
       <Field
-        label="Betting closes"
-        hint={closesAtHint ?? (requireClosesAt ? undefined : 'Optional, admins decide')}
+        label={t('form.closesAt')}
+        hint={closesAtHint ?? (requireClosesAt ? undefined : t('form.closesAtHint'))}
       >
         <input
           className={inputClass}

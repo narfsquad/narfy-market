@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { ArrowLeft, Crown, History } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 
 import { useLeaderboard, useMarkets, useMe } from '@/api/hooks'
@@ -14,6 +15,7 @@ import { historySorts, liveSorts, sortOpenMarkets } from '@/lib/sort'
 const isSettled = (m: Market) => m.status === 'resolved' || m.status === 'cancelled'
 
 export function Markets() {
+  const { t } = useTranslation()
   const { data: me } = useMe()
   const { data: markets = [], isPending } = useMarkets()
   // The view lives in the URL, so the back button and shared links work.
@@ -46,7 +48,7 @@ export function Markets() {
 
   const sortSelect = (
     <label className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap text-zinc-400">
-      Sort by
+      {t('markets.sortBy')}
       <select
         className={clsx(inputClass, 'w-auto scheme-dark')}
         value={sort.id}
@@ -54,7 +56,7 @@ export function Markets() {
       >
         {sorts.map((s) => (
           <option key={s.id} value={s.id} className="bg-ink-850">
-            {s.label}
+            {t(`sort.${s.id}`)}
           </option>
         ))}
       </select>
@@ -67,11 +69,11 @@ export function Markets() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight">
-              {showHistory ? 'History' : `Hey ${me?.displayName ?? 'there'} 👋`}
+              {showHistory
+                ? t('markets.history')
+                : t('markets.greeting', { name: me?.displayName ?? t('markets.greetingFallback') })}
             </h1>
-            {showHistory && (
-              <p className="mt-1 text-zinc-400">Every market that was resolved or cancelled.</p>
-            )}
+            {showHistory && <p className="mt-1 text-zinc-400">{t('markets.historyIntro')}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -79,7 +81,7 @@ export function Markets() {
               onClick={() => setParam('view', showHistory ? null : 'history')}
             >
               {showHistory ? <ArrowLeft className="size-4" /> : <History className="size-4" />}
-              {showHistory ? 'Back to open markets' : 'History'}
+              {showHistory ? t('markets.backToOpen') : t('markets.history')}
             </Button>
             <RequestMarketButton />
           </div>
@@ -88,7 +90,11 @@ export function Markets() {
         {(tags.length > 0 || showHistory) && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={t('markets.filterByTag')}
+              >
                 {tags
                   .toSorted((a, b) => a.localeCompare(b))
                   .map((tag) => (
@@ -111,21 +117,17 @@ export function Markets() {
         {isPending ? (
           <Spinner />
         ) : showHistory ? (
-          <MarketGrid markets={history} empty={<EmptyState title="No settled markets yet" />} />
+          <MarketGrid markets={history} empty={<EmptyState title={t('markets.historyEmpty')} />} />
         ) : (
           <>
-            <MarketSection title="Open" count={open.length} action={sortSelect}>
+            <MarketSection title={t('markets.open')} count={open.length} action={sortSelect}>
               <MarketGrid
                 markets={open}
-                empty={
-                  <EmptyState title="Nothing here yet">
-                    Suggest a prediction and get the Copium flowing.
-                  </EmptyState>
-                }
+                empty={<EmptyState title={t('markets.empty')}>{t('markets.emptyHint')}</EmptyState>}
               />
             </MarketSection>
             {waiting.length > 0 && (
-              <MarketSection title="Awaiting result" count={waiting.length}>
+              <MarketSection title={t('markets.waiting')} count={waiting.length}>
                 <MarketGrid markets={waiting} />
               </MarketSection>
             )}
@@ -175,13 +177,14 @@ function MarketGrid({ markets, empty }: { markets: Market[]; empty?: ReactNode }
 }
 
 function Leaderboard() {
+  const { t } = useTranslation()
   const { data: entries } = useLeaderboard()
   const { data: me } = useMe()
 
   return (
     <aside className="h-fit card p-5 lg:sticky lg:top-24">
       <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-semibold">
-        <Crown className="size-5 text-copium" /> Copium Lords
+        <Crown className="size-5 text-copium" /> {t('markets.leaderboard')}
       </h2>
       <ol className="flex flex-col gap-1">
         {entries?.slice(0, 10).map((e) => (
@@ -206,7 +209,7 @@ function Leaderboard() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-xs text-zinc-500">Net worth = balance + Copium in live markets.</p>
+      <p className="mt-4 text-xs text-zinc-500">{t('markets.netWorth')}</p>
     </aside>
   )
 }

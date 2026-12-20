@@ -65,7 +65,7 @@ export function MarketDetail() {
           <PositionsCard market={market} positions={positions} myId={me?.id} />
         </div>
 
-        <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:h-fit">
+        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:h-fit">
           <BetPanel market={market} myPositions={mine} />
           <ActivityCard market={market} />
         </div>

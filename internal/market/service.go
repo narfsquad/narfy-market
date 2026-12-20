@@ -22,8 +22,9 @@ import (
 const (
 	recentWagerLimit = 50
 	minOptions       = 2
-	maxOptions       = 25
-	maxOptionLength  = 80
+	// maxOptions is repeated in the validate tags of the request bodies.
+	maxOptions      = 25
+	maxOptionLength = 80
 )
 
 // Config holds the rules of the house.
@@ -31,6 +32,8 @@ type Config struct {
 	// FreeStake is what the house adds to the first wager of every user in a
 	// market. 0 turns it off.
 	FreeStake int64
+	// Notifier announces opened and resolved markets. Nil turns it off.
+	Notifier *Notifier
 }
 
 // Service runs markets: creation, betting and settlement.
@@ -196,7 +199,11 @@ func (s *Service) Create(ctx context.Context, createdBy int64, draft Draft) (sto
 		market, err = s.createMarket(ctx, q, createdBy, draft)
 		return err
 	})
-	return market, err
+	if err != nil {
+		return store.Market{}, err
+	}
+	s.announceOpened(ctx, market)
+	return market, nil
 }
 
 // createMarket validates the draft and inserts the market with its options.

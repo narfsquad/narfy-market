@@ -180,7 +180,11 @@ func (s *Service) ApproveSuggestion(ctx context.Context, id, reviewerID int64, c
 		})
 		return err
 	})
-	return created, err
+	if err != nil {
+		return store.Market{}, err
+	}
+	s.announceOpened(ctx, created)
+	return created, nil
 }
 
 func (s *Service) RejectSuggestion(ctx context.Context, id, reviewerID int64, note *string) (store.MarketRequest, error) {

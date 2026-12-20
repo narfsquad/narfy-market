@@ -18,8 +18,8 @@ type NewSuggestionBody struct {
 	Description string   `json:"description"         validate:"max=5000"`
 	Unit        *string  `json:"unit,omitempty"      validate:"omitempty,max=16"`
 	Tolerance   *float64 `json:"tolerance,omitempty" validate:"omitempty,gt=0"`
-	// Options are the answers of a choice market (2 to 10).
-	Options  []string   `json:"options,omitempty"  validate:"omitempty,max=10,dive,max=80"`
+	// Options are the answers of a choice market (2 to 25).
+	Options  []string   `json:"options,omitempty"  validate:"omitempty,max=25,dive,max=80"`
 	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 
@@ -30,7 +30,7 @@ type UpdateSuggestionBody struct {
 	Unit        *string  `json:"unit,omitempty"        validate:"omitempty,max=16"`
 	Tolerance   *float64 `json:"tolerance,omitempty"   validate:"omitempty,gt=0"`
 	// Options replaces all answers of a choice suggestion.
-	Options  []string   `json:"options,omitempty"   validate:"omitempty,max=10,dive,max=80"`
+	Options  []string   `json:"options,omitempty"   validate:"omitempty,max=25,dive,max=80"`
 	ClosesAt *time.Time `json:"closesAt,omitempty"`
 }
 

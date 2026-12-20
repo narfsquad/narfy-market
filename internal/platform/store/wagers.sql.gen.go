@@ -206,6 +206,50 @@ func (q *Queries) ListMarketPositions(ctx context.Context, marketID int64) ([]Li
 	return items, nil
 }
 
+const listMarketWinners = `-- name: ListMarketWinners :many
+SELECT u.discord_id, u.display_name, p.guess, p.payout
+FROM positions p
+JOIN users u ON u.id = p.user_id
+WHERE p.market_id = ? AND p.payout > 0
+ORDER BY p.payout DESC, p.user_id
+`
+
+type ListMarketWinnersRow struct {
+	DiscordID   string
+	DisplayName string
+	Guess       *float64
+	Payout      *int64
+}
+
+// Only meaningful for resolved markets that were not refunded.
+func (q *Queries) ListMarketWinners(ctx context.Context, marketID int64) ([]ListMarketWinnersRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMarketWinners, marketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMarketWinnersRow{}
+	for rows.Next() {
+		var i ListMarketWinnersRow
+		if err := rows.Scan(
+			&i.DiscordID,
+			&i.DisplayName,
+			&i.Guess,
+			&i.Payout,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentWagers = `-- name: ListRecentWagers :many
 SELECT w.id, w.side, w.guess, w.option_id, o.label AS option_label, w.amount, w.created_at,
        u.id AS user_id, u.display_name, u.avatar_url

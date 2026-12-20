@@ -22,6 +22,7 @@ import (
 // stake goes back to the house.
 func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.Market, error) {
 	var market store.Market
+	var refunded bool
 	err := s.store.InTx(ctx, func(q *store.Queries) error {
 		open, err := openMarket(ctx, q, id)
 		if err != nil {
@@ -55,6 +56,7 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 		if payouts == nil {
 			reason = domain.LedgerReasonRefund
 			payouts = ownStakes(positions)
+			refunded = pool > 0
 		}
 		if err := s.settle(ctx, q, id, positions, payouts, reason); err != nil {
 			return err
@@ -73,6 +75,7 @@ func (s *Service) Resolve(ctx context.Context, id int64, res Resolution) (store.
 		return store.Market{}, err
 	}
 	s.metrics.MarketSettled(string(domain.MarketStatusResolved))
+	s.announceResolved(ctx, market, refunded)
 	return market, nil
 }
 

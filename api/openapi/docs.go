@@ -1249,9 +1249,9 @@ const docTemplate = `{
                     ]
                 },
                 "options": {
-                    "description": "Options are the answers of a choice market (2 to 10).",
+                    "description": "Options are the answers of a choice market (2 to 25).",
                     "type": "array",
-                    "maxItems": 10,
+                    "maxItems": 25,
                     "items": {
                         "type": "string"
                     }
@@ -1315,9 +1315,9 @@ const docTemplate = `{
                     ]
                 },
                 "options": {
-                    "description": "Options are the answers of a choice market (2 to 10).",
+                    "description": "Options are the answers of a choice market (2 to 25).",
                     "type": "array",
-                    "maxItems": 10,
+                    "maxItems": 25,
                     "items": {
                         "type": "string"
                     }
@@ -1753,7 +1753,7 @@ const docTemplate = `{
                 "options": {
                     "description": "Options replaces all answers of a choice suggestion.",
                     "type": "array",
-                    "maxItems": 10,
+                    "maxItems": 25,
                     "items": {
                         "type": "string"
                     }

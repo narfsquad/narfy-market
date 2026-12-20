@@ -31,6 +31,14 @@ LEFT JOIN market_options o ON o.id = p.option_id
 WHERE p.market_id = ?
 ORDER BY p.stake DESC, p.user_id;
 
+-- name: ListMarketWinners :many
+-- Only meaningful for resolved markets that were not refunded.
+SELECT u.discord_id, u.display_name, p.guess, p.payout
+FROM positions p
+JOIN users u ON u.id = p.user_id
+WHERE p.market_id = ? AND p.payout > 0
+ORDER BY p.payout DESC, p.user_id;
+
 -- name: ListUserPositions :many
 SELECT sqlc.embed(p), m.title, m.kind, m.status, m.closes_at, m.unit, m.resolved_outcome, m.resolved_value,
        m.resolved_option_id, o.label AS option_label

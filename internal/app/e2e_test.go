@@ -263,3 +263,46 @@ func TestDevLoginDisabled(t *testing.T) {
 		t.Fatalf("providers: %v", body)
 	}
 }
+
+// The limit is checked by the request bodies and again by the service, both
+// have to agree.
+func TestOptionLimitOverHTTP(t *testing.T) {
+	t.Parallel()
+	c := newTestServer(t, true)
+	c.login("admin", true)
+
+	body := func(options int) map[string]any {
+		labels := make([]string, options)
+		for i := range labels {
+			labels[i] = "Answer " + strconv.Itoa(i+1)
+		}
+		return map[string]any{
+			"kind": "choice", "title": "Who wins?", "options": labels,
+			"closesAt": time.Now().Add(time.Hour).Format(time.RFC3339),
+		}
+	}
+	status, created := c.do(http.MethodPost, "/api/v1/market-requests", body(2))
+	expect(t, "create suggestion", status, http.StatusCreated, created)
+	id, ok := created["id"].(float64)
+	if !ok {
+		t.Fatalf("suggestion without id: %v", created)
+	}
+	suggestion := "/api/v1/admin/market-requests/" + strconv.FormatInt(int64(id), 10)
+
+	for _, tt := range []struct {
+		method, path string
+		want         int
+	}{
+		{http.MethodPost, "/api/v1/admin/markets", http.StatusCreated},
+		{http.MethodPost, "/api/v1/market-requests", http.StatusCreated},
+		{http.MethodPatch, suggestion, http.StatusOK},
+	} {
+		name := tt.method + " " + tt.path
+		status, got := c.do(tt.method, tt.path, body(25))
+		expect(t, name+" with 25 answers", status, tt.want, got)
+		status, got = c.do(tt.method, tt.path, body(26))
+		if status < 400 || status >= 500 {
+			t.Errorf("%s with 26 answers: status %d, want a client error (%v)", name, status, got)
+		}
+	}
+}

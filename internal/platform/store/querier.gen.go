@@ -39,6 +39,8 @@ type Querier interface {
 	Leaderboard(ctx context.Context, rowLimit int64) ([]LeaderboardRow, error)
 	ListMarketPositions(ctx context.Context, marketID int64) ([]ListMarketPositionsRow, error)
 	ListMarketRequests(ctx context.Context, status *string) ([]ListMarketRequestsRow, error)
+	// Only meaningful for resolved markets that were not refunded.
+	ListMarketWinners(ctx context.Context, marketID int64) ([]ListMarketWinnersRow, error)
 	ListMarketsWithStats(ctx context.Context, arg ListMarketsWithStatsParams) ([]ListMarketsWithStatsRow, error)
 	// Options with their pool, for one market or (market_id NULL) all markets.
 	ListOptionPools(ctx context.Context, marketID *int64) ([]ListOptionPoolsRow, error)

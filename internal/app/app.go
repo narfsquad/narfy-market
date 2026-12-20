@@ -23,10 +23,15 @@ import (
 	"github.com/SoWieMarkus/narfy-market/internal/market"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/metrics"
 	"github.com/SoWieMarkus/narfy-market/internal/platform/store"
+	"github.com/SoWieMarkus/narfy-market/internal/platform/webhook"
 	"github.com/SoWieMarkus/narfy-market/internal/user"
 )
 
-const shutdownTimeout = 20 * time.Second
+const (
+	shutdownTimeout = 20 * time.Second
+	// webhookTimeout is how long a shutdown waits for undelivered webhooks.
+	webhookTimeout = 10 * time.Second
+)
 
 // Run starts the application and blocks until it receives SIGINT or SIGTERM.
 func Run(version string) error {
@@ -58,6 +63,12 @@ func Run(version string) error {
 	m := metrics.New(version, db)
 	discordClient := auth.NewDiscordClient(cfg.DiscordClientID, cfg.DiscordClientSecret, cfg.DiscordRedirectURL(), cfg.DiscordGuildID)
 
+	hooks := webhook.New(webhook.Config{
+		URL:         cfg.WebhookURL,
+		TokenHeader: cfg.WebhookTokenHeader,
+		Token:       cfg.WebhookToken,
+	})
+
 	authService := auth.NewService(st, discordClient, m, auth.Config{
 		AdminDiscordIDs: cfg.AdminDiscordIDs,
 		StartingBalance: cfg.StartingBalance,
@@ -71,8 +82,11 @@ func Run(version string) error {
 			DiscordEnabled:  cfg.DiscordClientID != "",
 			DevLoginEnabled: cfg.DevLoginEnabled,
 		}),
-		user:   user.NewHandler(user.NewService(st, m)),
-		market: market.NewHandler(market.NewService(st, m, market.Config{FreeStake: cfg.FreeStake})),
+		user: user.NewHandler(user.NewService(st, m)),
+		market: market.NewHandler(market.NewService(st, m, market.Config{
+			FreeStake: cfg.FreeStake,
+			Notifier:  market.NewNotifier(hooks, cfg.PublicURL),
+		})),
 	})
 
 	apiServer := &http.Server{
@@ -105,5 +119,7 @@ func Run(version string) error {
 		})
 	})
 	g.Go(func() error { return server.Shutdown(ctx, shutdownTimeout, apiServer, metricsServer) })
-	return g.Wait()
+	err = g.Wait()
+	hooks.Wait(webhookTimeout)
+	return err
 }

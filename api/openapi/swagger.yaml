@@ -90,10 +90,10 @@ definitions:
         - choice
         type: string
       options:
-        description: Options are the answers of a choice market (2 to 10).
+        description: Options are the answers of a choice market (2 to 25).
         items:
           type: string
-        maxItems: 10
+        maxItems: 25
         type: array
       title:
         maxLength: 140
@@ -140,10 +140,10 @@ definitions:
         - choice
         type: string
       options:
-        description: Options are the answers of a choice market (2 to 10).
+        description: Options are the answers of a choice market (2 to 25).
         items:
           type: string
-        maxItems: 10
+        maxItems: 25
         type: array
       title:
         maxLength: 140
@@ -460,7 +460,7 @@ definitions:
         description: Options replaces all answers of a choice suggestion.
         items:
           type: string
-        maxItems: 10
+        maxItems: 25
         type: array
       title:
         maxLength: 140

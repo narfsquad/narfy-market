@@ -26,6 +26,7 @@ narfy-market/
 │   ├── domain/           shared business errors and enum types
 │   └── platform/         infrastructure shared by all features
 │       ├── store/        SQLite: migrations, SQL queries, sqlc generated code, transactions
+│       ├── webhook/      delivers messages to an external endpoint
 │       ├── httpx/        JSON decoding + validation, problem+json errors
 │       └── metrics/      Prometheus metrics
 ├── pkg/payout/           reusable, dependency free pari-mutuel math
@@ -50,7 +51,7 @@ only starts it. Imports only ever point
 cmd/narfy ──► app ──► market, user, auth
                 │  all features ──► auth   (current user, middleware)
                 ▼
-      domain, platform/{store, metrics}, gokit
+      domain, platform/{store, metrics, webhook}, gokit
 ```
 
 - HTTP helpers, problem+json errors, SQLite setup, middleware, health checks
@@ -101,6 +102,27 @@ make website     # vite on :5173, proxies /api to :8080
    then also asks for the `guilds.members.read` permission, and names in the app
    use the server nickname. Membership is checked at login, a session stays
    valid for `SESSION_TTL` (30 days) even if someone leaves the server.
+
+### Webhook
+
+Set `WEBHOOK_URL` and `WEBHOOK_TOKEN` to get a `POST` whenever a market is opened
+(created by an admin or an approved suggestion) or resolved. The token is sent
+unchanged in the header named by `WEBHOOK_TOKEN_HEADER` (default `X-Webhook-Token`).
+If the receiver wants a prefix like `Bearer `, put it in the token.
+
+The body is a finished Discord message in German, the bot only has to post it:
+
+```json
+{ "text": "🏁 **Markt aufgelöst: Who wins?**\nErgebnis: **Blue**\n🏆 Gewinner:\n- <@123456> bekommt 200 Copium\nhttps://market.example/markets/1" }
+```
+
+- Messages stay below Discord's limit of 2000 characters and list the 5 biggest payouts.
+- Winners are mentioned. Text written by users is escaped, so it cannot ping anybody.
+- Any `2xx` is a success. Network errors, `429` and `5xx` are tried up to 3 times, so a
+  message can arrive twice if the receiver answers too late (5 seconds). After that, or if
+  the app stops in between, it is lost (failed deliveries are logged). Redirects are not
+  followed.
+- Cancelled markets send nothing.
 
 ## Backend
 

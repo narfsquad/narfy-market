@@ -3,6 +3,8 @@
 The prediction market of the **Narfsquad ebacklash International Gaming Germany e.V.**
 Log in with Discord, get **Copium** (the house currency), and bet on anything.
 
+![Landing page with the 3D Copium coin](docs/screenshots/landing.png)
+
 - **Yes / No markets** – pari-mutuel: the winning side splits the whole pool by stake.
 - **Guess-the-number markets** – everybody locks in a guess. The pool is split by
   `stake × 0.5^(|guess − result| / tolerance)`, so the closer you are, the more you get.
@@ -15,6 +17,18 @@ Log in with Discord, get **Copium** (the house currency), and bet on anything.
   Sort by newest (default), closing time, your bet or pool size.
 - Anyone can **suggest** a market, admins review, edit, approve or reject it, and
   **resolve** ("auflösen") or cancel it, which pays out or refunds atomically.
+
+## Screenshots
+
+| Markets and leaderboard | Yes / No market |
+| --- | --- |
+| ![Open markets next to the leaderboard](docs/screenshots/markets.png) | ![Odds chart and bet panel of a yes / no market](docs/screenshots/market-yes-no.png) |
+| **Guess-the-number market** | **Portfolio** |
+| ![Histogram of all guesses and the crowd estimate](docs/screenshots/market-number.png) | ![Balance, bets and transactions of a user](docs/screenshots/portfolio.png) |
+| **Admin: review suggestions** | |
+| ![Suggested markets waiting for approval](docs/screenshots/admin.png) | |
+
+## Project structure
 
 ```
 narfy-market/
@@ -36,6 +50,7 @@ narfy-market/
 ├── monitoring/           Prometheus config, alert rules, Grafana dashboard
 ├── deploy/               Dockerfiles for the backend and website images
 ├── dev/                  local Docker Compose stack
+├── docs/screenshots/     images for this README
 └── .github/              check, image and PR title workflows
 ```
 

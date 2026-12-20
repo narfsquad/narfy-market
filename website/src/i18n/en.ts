@@ -19,6 +19,8 @@ export const en = {
   layout: {
     home: 'narfy.market, all markets',
     admin: 'Admin',
+    adminPending_one: 'Admin, {{count}} pending suggestion',
+    adminPending_other: 'Admin, {{count}} pending suggestions',
     balance: 'Your Copium balance',
     portfolio: 'Your portfolio',
     disclaimer: 'Copium has no monetary value. Cope responsibly.',

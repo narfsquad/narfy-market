@@ -21,6 +21,8 @@ export const de: Translation = {
   layout: {
     home: 'narfy.market, alle Märkte',
     admin: 'Admin',
+    adminPending_one: 'Admin, {{count}} offener Vorschlag',
+    adminPending_other: 'Admin, {{count}} offene Vorschläge',
     balance: 'Dein Copium-Guthaben',
     portfolio: 'Dein Portfolio',
     disclaimer: 'Copium hat keinen Geldwert. Cope verantwortungsvoll.',

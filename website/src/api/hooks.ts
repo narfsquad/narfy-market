@@ -197,6 +197,7 @@ export function useMarketRequests(status?: RequestStatus) {
       api<List<MarketRequest>>(`/admin/market-requests${status ? `?status=${status}` : ''}`).then(
         (r) => r.items,
       ),
+    refetchInterval: 30_000,
   })
 }
 

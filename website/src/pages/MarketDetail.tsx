@@ -49,7 +49,7 @@ export function MarketDetail() {
         <ArrowLeft className="size-4" /> {t('market.all')}
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Header market={market} />
           <ResolutionBanner market={market} />
@@ -90,7 +90,7 @@ function Header({ market }: { market: Market }) {
           </span>
         )}
       </div>
-      <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+      <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance wrap-break-word sm:text-4xl">
         {market.title}
       </h1>
       {market.tags.length > 0 && (

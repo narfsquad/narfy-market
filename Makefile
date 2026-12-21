@@ -27,9 +27,13 @@ test:
 	cd website && npm test
 
 ## backend: run the API natively with dev login, data in ./narfy.db
+# Target variables instead of an inline env prefix, so it also runs under cmd.exe.
+backend: export DATABASE_PATH := narfy.db
+backend: export DEV_LOGIN_ENABLED := true
+backend: export LOG_FORMAT := text
+backend: export PUBLIC_URL := http://localhost:5173
 backend:
-	DATABASE_PATH=narfy.db DEV_LOGIN_ENABLED=true LOG_FORMAT=text \
-		PUBLIC_URL=http://localhost:5173 go run ./cmd/narfy
+	go run ./cmd/narfy
 
 ## website: vite dev server with hot reload, proxies /api to :8080
 website:

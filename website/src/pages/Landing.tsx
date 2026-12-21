@@ -34,7 +34,7 @@ export function Landing() {
       <div className="absolute top-4 right-4 z-20">
         <LanguageSwitch />
       </div>
-      <div className="mx-auto grid min-h-dvh max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2">
+      <div className="mx-auto grid min-h-dvh max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 lg:grid-cols-2">
         <div className="relative z-10 flex flex-col gap-7">
           <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl lg:text-7xl">
             {t('landing.headline')}

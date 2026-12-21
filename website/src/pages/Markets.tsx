@@ -64,11 +64,11 @@ export function Markets() {
   )
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <section className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl font-bold tracking-tight wrap-anywhere">
               {showHistory
                 ? t('markets.history')
                 : t('markets.greeting', { name: me?.displayName ?? t('markets.greetingFallback') })}
@@ -168,7 +168,7 @@ function MarketSection({
 function MarketGrid({ markets, empty }: { markets: Market[]; empty?: ReactNode }) {
   if (markets.length === 0) return empty
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {markets.map((m) => (
         <MarketCard key={m.id} market={m} />
       ))}

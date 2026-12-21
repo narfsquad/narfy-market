@@ -75,7 +75,7 @@ function RequestQueue() {
   if (requests.length === 0)
     return <EmptyState title={t('admin.inboxZero')}>{t('admin.inboxZeroHint')}</EmptyState>
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {requests.map((r) => (
         <RequestCard key={r.id} request={r} />
       ))}

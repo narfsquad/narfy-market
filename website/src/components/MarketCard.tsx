@@ -27,7 +27,7 @@ export function MarketCard({ market }: { market: Market }) {
         </span>
       </div>
 
-      <h3 className="font-display text-lg leading-snug font-semibold text-balance group-hover:text-white">
+      <h3 className="font-display text-lg leading-snug font-semibold text-balance wrap-break-word group-hover:text-white">
         {market.title}
       </h3>
       {market.creator && (

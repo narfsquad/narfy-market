@@ -46,7 +46,7 @@ export function Portfolio() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label={t('portfolio.balance')} value={<Copium amount={me?.balance ?? 0} />} />
         <Stat label={t('portfolio.atStake')} value={<Copium amount={atStake} />} />
         <Stat
@@ -91,7 +91,7 @@ export function Portfolio() {
         </div>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-xl font-semibold">{t('portfolio.transactions')}</h2>
           <ul className="divide-y divide-white/5 card">

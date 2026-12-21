@@ -31,18 +31,20 @@ export function Portfolio() {
       {me && (
         <div className="flex items-center gap-4">
           <Avatar name={me.displayName} url={me.avatarUrl} size="lg" />
-          <h1 className="min-w-0 flex-1 truncate font-display text-3xl font-bold tracking-tight">
-            {me.displayName}
-          </h1>
-          <Button
-            variant="secondary"
-            className="shrink-0"
-            loading={logout.isPending}
-            onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/') })}
-          >
-            {!logout.isPending && <LogOut className="size-4" />}
-            {t('portfolio.logout')}
-          </Button>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <h1 className="w-full min-w-0 truncate font-display text-3xl font-bold tracking-tight sm:w-auto sm:flex-1">
+              {me.displayName}
+            </h1>
+            <Button
+              variant="secondary"
+              className="shrink-0"
+              loading={logout.isPending}
+              onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/') })}
+            >
+              {!logout.isPending && <LogOut className="size-4" />}
+              {t('portfolio.logout')}
+            </Button>
+          </div>
         </div>
       )}
 

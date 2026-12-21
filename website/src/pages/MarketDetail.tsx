@@ -12,6 +12,7 @@ import {
 } from '@/api/hooks'
 import type { Market, Position, Wager } from '@/api/types'
 import { BetPanel } from '@/components/BetPanel'
+import { MarketAdminActions } from '@/components/MarketAdminActions'
 import { GuessChart, OptionChart, ProbabilityChart } from '@/components/charts'
 import { OptionBars } from '@/components/OptionBars'
 import { ProbabilityBar } from '@/components/ProbabilityBar'
@@ -89,6 +90,7 @@ function Header({ market }: { market: Market }) {
             <span className="text-zinc-600">· {formatDate(market.closesAt)}</span>
           </span>
         )}
+        <MarketAdminActions market={market} className="ml-auto" />
       </div>
       <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance wrap-break-word sm:text-4xl">
         {market.title}

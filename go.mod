@@ -3,7 +3,7 @@ module github.com/SoWieMarkus/narfy-market
 go 1.27.4
 
 require (
-	github.com/SoWieMarkus/gokit v0.2.0
+	github.com/SoWieMarkus/gokit v0.3.0
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/uuid v1.6.0
